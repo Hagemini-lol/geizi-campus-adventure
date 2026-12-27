@@ -74,3 +74,6 @@ func stop_all() -> void:
 	if transition!=null and transition.is_valid():transition.kill()
 	for voice: AudioStreamPlayer in voices:voice.stop();voice.stream=null
 	current=""
+
+func _exit_tree() -> void:
+	stop_all()

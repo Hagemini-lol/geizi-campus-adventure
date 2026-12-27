@@ -30,7 +30,7 @@ var seat_marker: Line2D
 const HERO_SEAT_INDEX:=16 # Four rows: window-side first column, second row from the back.
 var scene_font: Font
 
-func setup(value: Dictionary, context: Dictionary, directory: String, game: Node2D=null) -> bool:
+func setup(value: Dictionary, context: Dictionary, directory: String, game: Node2D=null, preview:=false) -> bool:
 	y_sort_enabled=true
 	info=value
 	if game!=null:scene_font=game.ui_font
@@ -51,7 +51,8 @@ func setup(value: Dictionary, context: Dictionary, directory: String, game: Node
 		dimensions=Vector2(building["width_pixels"],building["height_pixels"])
 		polygon=PackedVector2Array([Vector2(3,70),Vector2(dimensions.x-3,70),Vector2(dimensions.x-3,180),Vector2(3,180)])
 		title+=" · 走廊"
-		configure_corridor(row,level)
+		if building.has("shafts"):preload("res://school_plan.gd").hall(self,row,level)
+		else:configure_corridor(row,level)
 	else:
 		var room: Dictionary=row["rooms"][int(state["room"])]
 		var ten: bool=room["class10"]
@@ -62,20 +63,19 @@ func setup(value: Dictionary, context: Dictionary, directory: String, game: Node
 		dimensions=Vector2(1596,912)*factor if ten else Vector2(1536,1024)*factor
 		title+=" · "+str(room["name"])
 		polygon=classroom_floor(ten)
-		if is_office:configure_office(factor)
-		else:configure_classroom(ten,factor)
-		if ten:hero_seat=seat_position(HERO_SEAT_INDEX)
+		if not building.has("shafts"):
+			if is_office:configure_office(factor)
+			else:configure_classroom(ten,factor)
+			if ten:hero_seat=seat_position(HERO_SEAT_INDEX)
 		life_layout=str(room.get("life_layout",""))
 		if not life_layout.is_empty() and game!=null:
 			blockers.clear();furniture_footprints.clear();furniture_art.clear();portals.clear()
 			factor=.3;source_path=game.campus_life.source(life_layout);dimensions=Vector2(1536,1024)*factor
 			polygon=game.campus_life.polygon(life_layout);game.campus_life.configure_room(self,life_layout)
 	source_factor=factor
-	var image:=Image.load_from_file(source_path)
-	if image==null or image.is_empty(): return false
-	if state["kind"]=="classroom" and is_ten_class: image=image.get_region(Rect2i(0,0,1596,912))
-	# Original furniture pixels become small foreground sprites. Sorting them
-	# with actors by their floor edge prevents actors behind a desk painting over it.
+	if building.has("shafts") and state.kind=="classroom":preload("res://school_plan.gd").classroom(self,row.rooms[state.room])
+	if preview:return true
+	var image:Image=null
 	navigation.configure(dimensions,polygon,blockers,1.8 if state["kind"]=="classroom" else 3.6)
 	if game!=null and state["building"] not in ["B02","B06","STORY_HOUSE","STORY_SEAL"]:
 		y_sort_enabled=true
@@ -83,18 +83,7 @@ func setup(value: Dictionary, context: Dictionary, directory: String, game: Node
 		add_child(npcs)
 		npcs.setup(self,game,image)
 		npc_stamp="%d/%d/%d/%d/%d/%d" % [game.economy.day_serial,game.day_clock.current_period,game.campaign.index,game.story_system.stage,game.campaign.ao_until,game.relationships.revision]
-	# Furniture stays separate from the depth-sorted static seated actors.
-	build_foreground(image,factor)
-	image.generate_mipmaps()
-	texture_bytes=foreground_bytes+image.get_data_size()+(npcs.texture_bytes if npcs!=null else 0)
-	background=Sprite2D.new()
-	background.centered=false
-	background.texture=ImageTexture.create_from_image(image)
-	background.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	background.scale=Vector2.ONE*factor
-	if state["kind"]=="corridor":background.scale=dimensions/Vector2(image.get_size())
-	background.z_index=-5
-	add_child(background)
+	texture_bytes=npcs.texture_bytes if npcs!=null else 0
 	for box: Rect2 in blockers: add_box(box)
 	# Thin boundary bodies match the analytic walkable polygon, including the
 	# sloping wall-floor junctions in the perspective classroom illustrations.
@@ -115,20 +104,17 @@ func setup(value: Dictionary, context: Dictionary, directory: String, game: Node
 
 func seat_position(index: int) -> Vector2:
 	var footprint: Rect2=furniture_footprints[index]
-	return footprint.get_center()+Vector2(0,footprint.size.y*.22)
+	if is_ten_class and building.has("shafts"):return footprint.get_center()-Vector2(0,footprint.size.y*.49)
+	return footprint.get_center()+Vector2(0,footprint.size.y*(.49 if building.has("shafts") else .22))
 
 func refresh_npcs(game: Node2D) -> void:
 	if state["building"] in ["B02","B06","STORY_HOUSE","STORY_SEAL"]:return
 	var stamp: String="%d/%d/%d/%d/%d/%d" % [game.economy.day_serial,game.day_clock.current_period,game.campaign.index,game.story_system.stage,game.campaign.ao_until,game.relationships.revision]
 	if stamp==npc_stamp:return
 	npc_stamp=stamp
-	var image:=Image.load_from_file(source_path)
-	if is_ten_class:image=image.get_region(Rect2i(0,0,1596,912))
 	if npcs!=null:npcs.free()
-	npcs=IndoorNpcs.new();add_child(npcs);npcs.setup(self,game,image)
-	build_foreground(image,source_factor)
-	image.generate_mipmaps();background.texture=ImageTexture.create_from_image(image)
-	texture_bytes=foreground_bytes+image.get_data_size()+npcs.texture_bytes
+	npcs=IndoorNpcs.new();add_child(npcs);npcs.setup(self,game,null)
+	texture_bytes=npcs.texture_bytes
 	if seat_marker!=null:seat_marker.hide()
 	queue_redraw()
 
@@ -136,7 +122,7 @@ func _draw() -> void:
 	pass
 
 static func classroom_floor(ten: bool) -> PackedVector2Array:
-	var corners: Array=([[65,315],[285,235],[1350,235],[1480,315],[1490,850],[65,850]] if ten else [[60,345],[290,265],[1310,265],[1480,350],[1480,958],[60,958]])
+	var corners:Array=[[0,0],[1596,0],[1596,912],[0,912]] if ten else [[0,0],[1536,0],[1536,1024],[0,1024]]
 	var result:=PackedVector2Array()
 	for corner: Array in corners:result.append(Vector2(corner[0],corner[1])*(.265 if ten else .2))
 	return result
@@ -210,7 +196,7 @@ func configure_corridor(row: Dictionary, level: int) -> void:
 	for room: Dictionary in row["rooms"]:
 		for side: String in ["front","rear"]:
 			var raw: Variant=room[side+"_door_x"]
-			if raw==null: continue
+			if raw==null or (side=="front" and room.get("life_layout","") in ["warehouse","dorm"]): continue
 			var x:=float(raw)*24
 			var width:=45.6 if room["class10"] else 24.0
 			portal(Vector2(x,97),Rect2(x-13,85.5,26,16),"room",{"room":int(room["index"]),"side":side,"art_rect":Rect2(x-width*.5,21.88,width,50.4)})
@@ -270,7 +256,10 @@ func landing(side: String="front") -> Vector2:
 	if state["kind"]=="corridor":
 		return Vector2(building["stairs_center_x"],125)
 	var room: Dictionary=building["floors"][int(state["floor"])-1]["rooms"][int(state["room"])]
-	if not life_layout.is_empty():return Vector2(1400,850)*.3
+	if building.has("shafts"):
+		for door:Dictionary in portals:
+			if door.side==side:return door.at-(Vector2(0,11) if room.end!=0 else Vector2(10,0))
+	if not life_layout.is_empty():return Vector2(1360,395 if side=="front" and life_layout not in ["dorm","warehouse","equipment","auditorium"] else 845)*.3
 	if room["class10"]: return Vector2(1250,310)*.265
 	return Vector2(1370,390)*.2 if side=="front" else Vector2(1430,850)*.2
 

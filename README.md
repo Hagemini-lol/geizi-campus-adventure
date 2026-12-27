@@ -1,5 +1,13 @@
 # gei子的冒险
 
+## Windows 3D 剧情版
+
+当前 main 分支使用第一人称探索、分区校园与本地卡牌战斗。启动分享目录中的「gei子的冒险.exe」，操作见 [开始游戏说明](开始游戏说明.txt)。网页入口仅用于室外对战试玩。下方旧版发布说明和历史下载不包含此次改造。
+
+源码调试可用 Godot 4.7.2 打开 source/project.godot。Windows 运行包需要在 runtime 放入改名为 engine.exe 的 Godot Windows 运行程序，使用 WindowsPack 预设导出 campus.pck，再运行 python tools/build_launcher.py。运行 python tools/share_windows.py 创建独立目录，追加 --zip 可核对文件并生成压缩包。脚本需要 Python 3.11 或更高版本，不会覆盖已有分享目录。详见 [3D 接入](tools/3D接入.md)。
+
+## 旧版记录
+
 以 Godot 4.7.2 开发的校园探索游戏，包含分区地图、室内场景、NPC、时间、上课、战斗、任务、物资交易、剧情及存读档系统。
 
 当前版本为 **1.9.1 离线版**：33 个主事件、九段章节调查、九位同学的 27 段个人支线、十个机关谜题、精力体术、三场小 Boss 与最终勾尬战。人物对白补齐前因和后话，任务可获得 g、道具及消耗品；低帧动作继续配合分区加载。

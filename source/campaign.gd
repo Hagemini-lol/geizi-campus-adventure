@@ -173,6 +173,18 @@ func dialog(lines: Array) -> void:
 
 func choose(title: String, options: Array) -> String:
 	modal_layer=CanvasLayer.new();modal_layer.layer=98;game.add_child(modal_layer)
+	if not game.relationships.target.is_empty():
+		panel=preload("res://social_choice.gd").new()
+		modal_layer.add_child(panel)
+		panel.setup(self,title,options)
+		game.gameplay_hud.hide()
+		game.refresh_player_freeze()
+		var answer:String=await selected
+		modal_layer.hide()
+		modal_layer.queue_free()
+		modal_layer=null
+		panel=null
+		return answer
 	panel=Control.new();panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);modal_layer.add_child(panel)
 	var shade:=ColorRect.new();shade.color=Color(0,.02,.02,.88);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);panel.add_child(shade)
 	var box:=PanelContainer.new();box.theme=game.menu_view.shared_theme
@@ -269,12 +281,12 @@ func train_and_recover() -> void:
 func prepare_battle(node: Dictionary) -> bool:
 	while true:
 		var hero: Dictionary=game.combat_rules.hero
-		var extra: String="\n最终战守印屏障：至少减伤 20%。牢硕压制可配合屏障。" if node["id"]=="gate" else ""
+		var extra: String="\n最终战守印屏障：敌方攻击降低 20%。牢硕压制可配合屏障。" if node["id"]=="gate" else ""
 		var options: Array=[["fight","确认：开始本波战斗"],["recover","休息：恢复 HP / MP / 精力，推进一个时段"],["train","练习：获取经验并恢复，推进一个时段"],["cancel","取消：自由准备 / 菜单学习技能"]]
 		if support_available("lao_shuo"):options.insert(3,["shuo","改用牢硕：每回合压制敌方攻击20%"])
-		if support_available("fei_yan"):options.insert(3,["fei","改用费眼：增加法术协同伤害"])
+		if support_available("fei_yan"):options.insert(3,["fei","改用费眼：攻击提升20%"])
 		var name: String=str(game.npc_catalog.characters[support_id]["display_name"]) if support_available(support_id) else "独自应战，当前伙伴无法协同"
-		var answer: String=await choose("战前整备 · 第 %d/%d 波\n建议 %d 级 / 当前 %d 级，HP %d/%d，MP %d/%d\n协同：%s。空壳怕光，枯枝、书怪怕火，墨泥怕电。\n低级法术通常更省 MP；屏障持续两次反击。图书室只用精准低级火。%s" % [wave+1,battle_list(node).size(),suggested_level(node),hero["level"],hero["hp_current"],hero["hp"],hero["mp_current"],hero["mp"],name,extra],options)
+		var answer: String=await choose("战前整备 · 第 %d/%d 波\n建议 %d 级 / 当前 %d 级，HP %d/%d，MP %d/%d\n协同：%s。同伴在场时每回合多一点行动点、多抽一张牌。\n点击卡牌下划线查看效果，撤离保留本波剩余血量。%s" % [wave+1,battle_list(node).size(),suggested_level(node),hero["level"],hero["hp_current"],hero["hp"],hero["mp_current"],hero["mp"],name,extra],options)
 		match answer:
 			"fight":return true
 			"cancel":return false

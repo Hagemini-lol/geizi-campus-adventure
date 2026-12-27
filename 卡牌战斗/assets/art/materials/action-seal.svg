@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200">
+<defs>
+<linearGradient id="gold" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#fff0bc"/><stop offset=".18" stop-color="#ba8953"/><stop offset=".36" stop-color="#ffdf93"/><stop offset=".57" stop-color="#8a5a36"/><stop offset=".8" stop-color="#e3b978"/><stop offset="1" stop-color="#725037"/></linearGradient>
+<radialGradient id="enamel" cx=".39" cy=".34" r=".69"><stop stop-color="#377995"/><stop offset=".44" stop-color="#15506b"/><stop offset=".8" stop-color="#0f2c42"/><stop offset="1" stop-color="#050e1a"/></radialGradient>
+<linearGradient id="ivory" x2=".3" y2="1"><stop stop-color="#fffeda"/><stop offset=".5" stop-color="#ffe4a5"/><stop offset="1" stop-color="#cf9253"/></linearGradient>
+<g id="petal"><path d="M-10 -83L0 -95 10 -83 0 -71Z" fill="#493623" stroke="#f0ca82"/><path d="M-6 -83L0 -91 6 -83 0 -75Z" fill="#7fe8f1"/><path d="M-6 -83H6L0 -75Z" fill="#1a698c"/><path d="M-6 -83L0 -91V-83Z" fill="#e1ffff"/></g>
+<g id="spark"><path d="M0 -8L1.6 -1.5 6 0 1.6 1.5 0 8 -1.6 1.5 -6 0 -1.6 -1.5Z" fill="#ffe7aa"/></g>
+</defs>
+<circle r="92" fill="#120e0c"/><circle r="89" fill="#38281c" stroke="url(#gold)" stroke-width="5"/>
+<circle r="83" fill="none" stroke="#d0a570" stroke-width="6" stroke-dasharray="1 5.52"/>
+<circle r="77" fill="#1b1c21" stroke="url(#gold)" stroke-width="4"/>
+<circle r="72" fill="url(#enamel)" stroke="#060d1a" stroke-width="4"/>
+<g fill="none" stroke="#dcb981" opacity=".48"><circle r="65"/><path d="M0 -65L46 -46 65 0 46 46 0 65 -46 46 -65 0 -46 -46Z M0 -65L65 0 0 65 -65 0Z"/></g>
+<use href="#petal"/><use href="#petal" transform="rotate(90)"/><use href="#petal" transform="rotate(180)"/><use href="#petal" transform="rotate(270)"/>
+<path d="M-43 -25A49 49 0 1 0 43 -25A44 44 0 1 1 -43 -25Z" fill="url(#gold)" stroke="#f5d08d"/>
+<use href="#spark" x="-23" y="-22"/><use href="#spark" x="28" y="-13"/><use href="#spark" x="18" y="-33"/>
+<path fill="url(#ivory)" stroke="#231609" stroke-width="2" d="M0 -59L10 -30 7 8 31 1 26 13 6 18 4 34 9 41 0 53 -9 41 -4 34 -6 18 -26 13 -31 1 -7 8 -10 -30Z"/>
+<path fill="#a97642" d="M0 -54L8 -29 5 8 0 13Z M0 18L4 22 2 35H0Z M0 41H6L0 49Z"/>
+<path d="M0 3L8 13 0 23 -8 13Z" fill="#112d4d" stroke="#fdd483"/><path d="M0 7L5 13 0 19 -5 13Z" fill="#77eaff"/>
+</svg>

@@ -7,6 +7,7 @@ var daily: Dictionary={}
 var grievances: Array=[]
 var revision:=0
 var busy:=false
+var target:Dictionary={}
 var content: Dictionary={}
 var milestones: Dictionary={}
 var romances: Dictionary={}
@@ -113,13 +114,16 @@ func reaction(record: Dictionary, action: String) -> Array:
 
 func open(record: Dictionary) -> void:
 	if busy or not record_alive(record) or game.story_system.running:return
+	target=record
+	game.campus_view.conversation.begin(game.campus_view,record)
 	busy=true;game.story_system.begin_sequence()
 	var id:=identity(record)
 	var options: Array=[["chat","对话：近况与心事"],["flirt","调情：表达好感 / 夸奖"],["plot","剧情 / 支线 / 工作服务"],["duel","战斗：点到为止的切磋"],["kick","开大脚：踢开对方（伤害关系）"],["kill","击杀：战斗至死亡（不可逆）"],["apology","道歉：承认自己的行为"],["close","告辞"]]
 	options.insert(2,["gift","赠礼：从背包挑一件（日限一次）"])
 	if romance_available(record):options.push_front(["romance","恋爱话题 · "+romance_profile(record).get("title","彼此的心意")])
 	if record["character"]=="gou_ga" and not next_gou_story().is_empty():options.push_front(["gou_story","攻略剧情 · "+next_gou_story()["title"]])
-	var answer: String=await game.campaign.choose(str(record["name"])+" · 好感 %d" % bond(id),options)
+	options.insert(1,["affinity","查看好感度"])
+	var answer: String=await game.campaign.choose(str(record["name"]),options)
 	if answer in ["chat","flirt"]:await game.campaign.dialog(reaction(record,answer))
 	elif answer=="gift":await gift_menu(record)
 	elif answer=="romance":await romance(record)
@@ -136,6 +140,7 @@ func open(record: Dictionary) -> void:
 		await game.campaign.dialog([{"actor":record["character"],"text":game.voice.reply(record["character"],"kick")}])
 	elif answer=="kill":
 		answer="lethal" if await game.campaign.choose("击杀会永久移除当前角色，严重降低队友好感，并可能改变剧情路线。切磋不致死。",[["yes","发动致命战斗"],["no","收手离开"]])=="yes" else "close"
+	target={}
 	game.story_system.end_sequence();busy=false
 	if answer in ["duel","lethal"]:start_battle(record,answer=="lethal")
 	elif answer=="plot":
@@ -172,21 +177,14 @@ func give_gift(record: Dictionary, item: String) -> Dictionary:
 	return {"ok":true,"message":text,"gain":gain,"item":item}
 
 func gift_menu(record: Dictionary) -> void:
-	var page: int=0
 	while record_alive(record):
 		var items: Array[String]=gift_items()
-		var pages: int=maxi(1,ceili(items.size()/8.0));page=clampi(page,0,pages-1)
 		var choices: Array=[]
-		for n: int in range(page*8,mini(items.size(),page*8+8)):
-			var item: String=items[n]
-			choices.append(["item/"+item,str(game.economy.catalog[item]["name"])+" ×%d（送1件）" % game.economy.quantity(item)])
-		if page>0:choices.append(["prev","上一页"])
-		if page+1<pages:choices.append(["next","下一页"])
+		for item_name:String in items:
+			choices.append(["item/"+item_name,str(game.economy.catalog[item_name]["name"])+" ×%d（送1件）" % game.economy.quantity(item_name)])
 		choices.append(["cancel","收起礼物，不赠送"])
-		var answer: String=await game.campaign.choose("送给"+str(record.get("name","对方"))+" · %d/%d页\n每天每人收一件；喜欢的+4，普通+1。拒收不消耗、不占次数。\n勾尬收礼不增加好感。礼物不会替代道歉或改变死亡记录。" % [page+1,pages],choices)
+		var answer: String=await game.campaign.choose("送给"+str(record.get("name","对方"))+"\n每天每人收一件，喜欢的+4，普通+1。拒收不消耗、不占次数。\n勾尬收礼不增加好感。礼物不会替代道歉或改变死亡记录。",choices)
 		if answer=="cancel":return
-		if answer=="prev":page-=1;continue
-		if answer=="next":page+=1;continue
 		if not answer.begins_with("item/"):continue
 		var item: String=answer.trim_prefix("item/")
 		if await game.campaign.choose("确认送出"+str(game.economy.catalog.get(item,{}).get("name",item))+" ×1？",[["give","确认赠送"],["cancel","再想想"]])!="give":continue

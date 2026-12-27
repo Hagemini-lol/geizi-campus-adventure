@@ -1,0 +1,80 @@
+#hand .paper b{border-bottom:none}
+#hand .effect-link{
+  text-decoration:underline;
+  text-underline-offset:2px;
+  text-decoration-color:#895323;
+  cursor:help;
+}
+#game:not(.busy):not(.discarding) #hand .effect-link:hover{color:#762f14;text-decoration-color:currentColor}
+#game.discarding #hand .effect-link,#game.busy #hand .effect-link{text-decoration:none;cursor:inherit}
+/* 整屏雾化。滚动发生在整层，内容较短时自动垂直居中。 */
+#game #overlay.reading:not([hidden]) {
+  display: block;
+  background: rgba(6, 11, 16, .76);
+  backdrop-filter: blur(13px) saturate(.62);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: #cfbc9459 transparent;
+}
+#game #overlay.reading #modal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  backdrop-filter: none;
+  border: 0;
+  box-shadow: none;
+  padding: 64px 0;
+  width: 100%;
+  min-height: 100%;
+  max-height: none;
+  overflow: visible;
+}
+#modal .card-details {
+  width: 740px;
+  color: #ebe9e3;
+  letter-spacing: .045em;
+  overflow-wrap: anywhere;
+}
+#modal .card-details h2 {
+  margin: 0;
+  font-size: 40px;
+  font-weight: normal;
+  letter-spacing: .14em;
+  line-height: 1.4;
+  color: #fff6e0;
+}
+#modal .card-details p {
+  margin: 16px 0 0;
+  font-size: 21px;
+  line-height: 1.8;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+#modal .card-details .detail-subtitle {
+  margin: 6px 0 22px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e8cf9640;
+  color: #c3cdd1;
+  font-size: 18px;
+  letter-spacing: .1em;
+}
+#modal .card-details :is(h2,p) { transform: skewX(-5deg) }
+#modal .card-details moon-type { display: inline; transform: none; white-space: inherit }
+#modal .card-details strong {
+  font-weight: 800;
+  color: #ffd079;
+  white-space: nowrap;
+  font-size: 1.09em;
+  letter-spacing: .035em;
+}
+#game #modal .card-details strong moon-type svg path {
+  stroke: currentColor;
+  stroke-width: 3.8;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+}
+

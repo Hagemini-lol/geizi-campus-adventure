@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+<filter id="fiber" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB">
+<feTurbulence baseFrequency=".39" type="fractalNoise" numOctaves="4" stitchTiles="stitch" seed="17"/>
+<feColorMatrix values="2.5 0 0 0 -.75 2.5 0 0 0 -.75 2.5 0 0 0 -.75 0 0 0 0 .16"/>
+</filter><rect width="192" height="192" filter="url(#fiber)"/></svg>
+

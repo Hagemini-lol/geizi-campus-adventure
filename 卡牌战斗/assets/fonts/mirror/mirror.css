@@ -1,0 +1,26 @@
+body,small,.bar b,.marked:after{font-family:STZhongsong,"华文中宋",SimSun,serif}
+moon-type{display:inline-block;transform:skewX(-6deg);max-width:100%;pointer-events:none;font-style:normal}
+moon-type svg{overflow:visible;width:auto;height:.87em;vertical-align:-.065em;margin:0 .024em;fill:currentColor}
+.bar moon-type path,.gem moon-type path,#round moon-type path,#ap b moon-type path,.sealnum moon-type path{stroke:#000;stroke-width:7;stroke-linejoin:miter;stroke-miterlimit:4;paint-order:stroke fill}
+#ap b{margin-right:8px;font-weight:400;font-size:29px}
+#ap{top:32px}
+.bar b{line-height:17px;text-shadow:none}
+.bar moon-type svg{height:.98em;filter:drop-shadow(0 1px .7px #071b23)} .bar moon-type path{stroke-width:10} #round b{margin:0 7px} .sealnum{z-index:2}
+#round b{font-weight:400}
+#book h2 svg{height:1.16em;vertical-align:-.19em;margin-right:.13em}
+.paper{font-size:13px}.paper b{font-weight:400}
+.marked:after{display:none}.sealnum{position:absolute;right:7px;top:7px;border:3px double #fff1bd;border-radius:50%;background:#874022;color:#ffeca8;width:44px;height:44px;font:23px/38px STZhongsong;transform:rotate(12deg);animation:press .2s}
+#modal moon-type{white-space:normal}
+
+/* Mirror 02: flat colour and a sharp black keyline. */
+moon-ap,moon-hp{display:inline-block;white-space:nowrap;letter-spacing:0}
+moon-ap{color:#79caff}
+moon-hp{color:#ff6663}
+moon-type :is(moon-ap,moon-hp) svg{height:.96em;margin:0 .063em}
+#ap moon-ap{font-size:24px}
+#game .stats .bar b moon-hp{font-size:16px;margin-right:5px}
+#game moon-type :is(moon-ap,moon-hp) svg path:first-child{stroke:black!important;stroke-width:12!important;paint-order:stroke fill;stroke-linejoin:miter;stroke-miterlimit:4}
+#game .bar{height:24px}
+#game .bar b{line-height:22px}
+#game .bar b moon-type svg{vertical-align:-.07em}
+#game .stats .bar b moon-type > svg > path:first-child{stroke:#162a24!important;stroke-width:10;paint-order:stroke fill}

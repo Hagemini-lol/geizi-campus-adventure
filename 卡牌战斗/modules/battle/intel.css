@@ -1,0 +1,39 @@
+/* 血条左下方保留三列，不遮住中央立绘和聚势值。 */
+#intel-icons {
+  position: absolute;
+  top: 59px;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  gap: 5px;
+  width: 126px;
+  max-height: 159px;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #948778 transparent;
+  z-index: 8;
+}
+#game #intel-icons button {
+  --ink: #c8b9ff;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--ink) 60%, transparent);
+  background: radial-gradient(ellipse at top, #ffffff21, transparent 75%), #141c29ed;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px #0004;
+  animation: intel-reveal .32s ease-out;
+}
+#game #intel-icons button[data-kind="装备"] { --ink: #f4d28f }
+#game #intel-icons button:is(:hover,:focus-visible) {
+  border-color: white;
+  background: #404855;
+  color: white;
+}
+#modal .intel-effect { white-space: pre-wrap; overflow-wrap: anywhere }
+@keyframes intel-reveal {
+  from { opacity: 0; transform: scale(.7) }
+  to { opacity: 1; transform: scale(1) }
+}

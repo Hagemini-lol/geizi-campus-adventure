@@ -1,0 +1,16 @@
+#spell-layer,#spell-layer canvas{position:absolute;inset:0;pointer-events:none}
+#spell-layer{z-index:9}
+#spell-layer .lifted{position:absolute;left:-73px;top:-112px;transform-origin:center;transition:none;box-shadow:0 0 8px #fffdd6,0 0 30px var(--aura),0 10px 30px #0009}
+.field-ward{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;color:var(--aura);filter:drop-shadow(0 0 9px var(--aura))}
+.field-ward svg{background:#09192d;border-radius:50%;border:1px solid currentColor}
+.field-ward b{font-size:15px;color:#fff0cb;background:#0b1927;border:1px solid var(--aura);padding:2px 8px;border-radius:4px}
+.busy #hand{pointer-events:none}
+.busy #desk{transition-duration:var(--retreat,.45s)}
+#enemy-hand{position:absolute;left:720px;top:332px;pointer-events:none}
+.moon-back{width:146px;height:225px;position:absolute;top:-112.5px;left:-73px;border-radius:12px;background:radial-gradient(ellipse,#ab5550,#652134 60%,#2c1426);box-shadow:0 0 0 3px #21131a,0 9px 19px #000b,inset 0 0 0 2px #f0c171}
+#enemy-hand .moon-back{transition:transform .24s ease-out}
+#spell-layer .reveal{position:absolute;left:0;top:0;transform-origin:0 0;transform-style:preserve-3d}
+#spell-layer .reveal .moon-back{box-shadow:0 0 18px #ffcc7688}
+#spell-layer .reveal .card{left:-73px;top:-112.5px;transform:none;transition:none;box-shadow:0 0 8px #fff5bd,0 0 34px var(--aura),0 10px 25px #000b}
+#spell-layer .reveal:after{content:"";position:absolute;inset:-112px -73px;border-radius:12px;background:linear-gradient(115deg,transparent 38%,#fff8ce96 50%,transparent 62%);background-size:310% 100%;background-position:var(--shine,100%) center}
+.field-ward.hostile b{background:#4e1d2b;border-color:#f0c785}

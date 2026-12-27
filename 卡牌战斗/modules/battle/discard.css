@@ -1,0 +1,86 @@
+#hand .card { -webkit-touch-callout: none; user-select: none }
+#hand img { -webkit-user-drag: none }
+#discard-panel {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  color: #f5dfbf;
+  text-align: center;
+}
+.discarding :is(#ops,#ap,#sort,#stage) { opacity: .13 }
+.discarding #hand .card.drag-source { opacity: .16 }
+.discarding #hand { cursor: grabbing }
+.discard-guide {
+  position: absolute;
+  top: 394px;
+  width: 660px;
+  left: 390px;
+  padding: 12px;
+  letter-spacing: 2px;
+  font-size: 18px;
+  background: linear-gradient(90deg, transparent, #111a20ed 20% 80%, transparent);
+}
+.discard-zone {
+  position: absolute;
+  bottom: 0;
+  height: 435px;
+  width: 208px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: #e5c5a6;
+  background: linear-gradient(180deg,#281c21f5,#441e24ed 55%,#201819ed);
+  border: 1px solid #ba8971;
+  border-radius: 12px;
+  outline: 1px dashed #e5b9876b;
+  outline-offset: -9px;
+  box-shadow: inset 0 0 33px #0007;
+  transition: background .15s, color .15s, box-shadow .15s;
+  animation: discard-in .18s ease-out;
+}
+.discard-zone.left { left: 0 }
+.discard-zone.right { right: 0 }
+#game .discard-confirm {
+  pointer-events: auto;
+  width: 146px;
+  height: 62px;
+  font-size: 22px;
+  letter-spacing: 2px;
+  border: 1px solid #f4c09499;
+  color: #fff1d8;
+  background: #d47e6440;
+  box-shadow: inset 0 0 0 4px #200b1129, inset 0 0 0 5px #eab98435;
+}
+#game .discard-confirm:disabled { opacity: .42; cursor: default }
+#game .discard-zone.ready .discard-confirm,
+#game .discard-confirm:hover:not(:disabled) { background: #df8e655c; border-color: #ffdfa6 }
+#hand .card.discard-pick {
+  outline: 3px solid #fff3be;
+  outline-offset: -2px;
+  box-shadow: 0 0 0 3px #ed993e, 0 0 16px 5px #ffb340ba, inset 0 0 15px #ffe58c;
+}
+#hand .card.discard-pick:before {
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 3px #fff6be, inset 0 0 16px #ffb443;
+}
+.discard-zone small { font-size: 15px; letter-spacing: 2px }
+.discard-zone.ready {
+  color: #fff4d1;
+  border-color: #ffcc8c;
+  background: radial-gradient(ellipse,#a63d2a,#53232aee);
+  box-shadow: inset 0 0 36px #f793504d,0 0 28px #bd4f293b;
+}
+#discard-ghost {
+  pointer-events: none;
+  transform-origin: center;
+  transform: translate(-50%,-55%) rotate(-5deg) scale(.83);
+  transition: transform .15s, opacity .15s;
+  box-shadow: 0 18px 32px #000a,0 0 0 2px #f5dca3;
+}
+#discard-ghost.dropping {
+  transform: translate(-50%,-64%) rotate(6deg) scale(.55);
+  opacity: .58;
+}
+@keyframes discard-in { from {opacity:0} to {opacity:1} }

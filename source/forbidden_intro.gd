@@ -41,25 +41,11 @@ func run(game: Node2D) -> void:
 	game.record_game_event("forbidden/inherited");story.end_sequence()
 
 func transfer(game: Node2D, teacher: Sprite2D, gou: Sprite2D, target: Vector2) -> void:
-	# Two short beams and eight moving sparks; no particle emitter or texture allocation.
-	var light:=Node2D.new();light.name="ForbiddenTransfer";light.z_index=90;game.add_child(light)
-	var animation:=game.create_tween().set_parallel(true)
-	for i: int in range(2):
-		var start: Vector2=(teacher.position if i==0 else gou.position)-Vector2(0,18)
-		var tint:=Color(.55,.85,1) if i==0 else Color(.85,.55,1)
-		var beam:=Line2D.new();beam.points=PackedVector2Array([start,target]);beam.width=.5;beam.default_color=tint;beam.modulate.a=0;light.add_child(beam)
-		animation.tween_property(beam,"width",3.0,.35)
-		animation.tween_property(beam,"modulate:a",.85,.25)
-		animation.tween_property(beam,"modulate:a",0,.3).set_delay(.9)
-		for j: int in range(4):
-			var spark:=Polygon2D.new();spark.polygon=PackedVector2Array([Vector2(0,-2),Vector2(2,0),Vector2(0,2),Vector2(-2,0)]);spark.color=tint;spark.position=start;spark.modulate.a=0;light.add_child(spark)
-			animation.tween_property(spark,"modulate:a",1,.1).set_delay(j*.14)
-			animation.tween_property(spark,"position",target,.6).set_delay(j*.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-			animation.tween_property(spark,"modulate:a",0,.12).set_delay(j*.14+.6)
+	game.campus_view.story.transfer(teacher.position,game.player.position,Color("90deff"))
+	game.campus_view.story.transfer(gou.position,game.player.position,Color("d695ff"))
 	game.sounds.play("light")
-	await animation.finished
+	await game.get_tree().create_timer(1.15).timeout
 	game.record_game_event("forbidden/transfer_visual")
-	light.queue_free()
 
 func landing(game: Node2D, nav: RefCounted, preferred: Vector2) -> Vector2:
 	return game.safe_outdoor(preferred) if game.interior_state.is_empty() else nav.safe_landing(preferred)

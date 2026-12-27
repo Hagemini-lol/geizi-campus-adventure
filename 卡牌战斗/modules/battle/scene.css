@@ -1,0 +1,13 @@
+html,body,#game{background:transparent!important}
+#game #stage{pointer-events:none;color:white;text-shadow:0 2px 4px #000,0 0 10px #132433}
+#game #stage p{color:white}
+#game #ending,#game #ending *{animation:none!important}
+#game .stats,#round{background:#101e26aa;border-radius:8px;padding:6px}
+#game #enemy-hand{left:467px;top:234px;transform:scale(.67)}
+#game #top button,#game #round{background:#132632cc;color:#fff6dd}
+#game #stage{left:661px;width:425px;top:410px}
+#game #stage p{background:#142532ba;border-radius:5px;padding:5px}
+#game #stage p:empty{display:none}
+
+#enemy-hand{position:absolute;left:720px;top:332px;pointer-events:none}
+.moon-back{width:146px;height:225px;position:absolute;top:-112.5px;left:-73px;border-radius:12px;background:radial-gradient(ellipse,#ab5550,#652134 60%,#2c1426);box-shadow:0 0 0 3px #21131a,0 9px 19px #000b,inset 0 0 0 2px #f0c171}

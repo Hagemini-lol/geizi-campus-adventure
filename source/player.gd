@@ -8,8 +8,8 @@ var camera: Camera2D
 var artwork: Sprite2D
 var frames: Array[Texture2D] = []
 var facing := 0
-var walking_speed := 100.8 # 4.2 meters / second: former running speed
-var running_speed := 201.6 # 8.4 meters / second: 2x
+var walking_speed := 75.6 # 4.2 meters / second: former running speed
+var running_speed := 139.2 # 8.4 meters / second: 2x
 var auto_speed := 504.0 # 21 meters / second: 5x
 var game: Node2D
 var path := PackedVector2Array()
@@ -65,7 +65,11 @@ func input_direction() -> Vector2:
 	return Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)), float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))).normalized()
 
 func _physics_process(delta: float) -> void:
+	if game!=null and game.campus_view.passage.locked:
+		velocity=Vector2.ZERO
+		return
 	var direction := Vector2.ZERO if frozen else input_direction()
+	if game!=null:direction=game.campus_view.eyes.movement(direction,game.campus_view.floor_view)
 	var sprint: bool=Input.is_physical_key_pressed(KEY_SHIFT) or (game!=null and game.mobile_controls!=null and game.mobile_controls.running)
 	var speed := running_speed if sprint else walking_speed
 	if not direction.is_zero_approx():
@@ -92,7 +96,11 @@ func _physics_process(delta: float) -> void:
 		if index != facing:
 			show_direction(index)
 	if game != null and not velocity.is_zero_approx() and not game.allow_motion(position,position+velocity*delta):
-		velocity = Vector2.ZERO
+		if not game.transition_busy and not game.interior_state.is_empty():
+			var x:=Vector2(velocity.x,0)
+			var y:=Vector2(0,velocity.y)
+			velocity=x if absf(x.x)>.01 and game.allow_motion(position,position+x*delta) else (y if absf(y.y)>.01 and game.allow_motion(position,position+y*delta) else Vector2.ZERO)
+		else:velocity=Vector2.ZERO
 	var before := position
 	move_and_slide()
 	if not path.is_empty() and not frozen:

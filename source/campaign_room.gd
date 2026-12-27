@@ -1,9 +1,10 @@
 extends "res://interior_scene.gd"
 
 var room_style:=""
-func setup(value: Dictionary, context: Dictionary, directory: String, game: Node2D=null) -> bool:
+func setup(value: Dictionary, context: Dictionary, directory: String, game: Node2D=null, preview:=false) -> bool:
 	var id: String=context["building"]
 	if not id.begins_with("STORY_"):
+		if preview:return super.setup(value,context,directory,game,true)
 		if not super.setup(value,context,directory,game):return false
 		if context["kind"]=="classroom" and id=="B06":
 			room_style="library"

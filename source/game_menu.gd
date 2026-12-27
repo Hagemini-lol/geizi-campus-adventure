@@ -160,7 +160,7 @@ func _ready() -> void:
 	var import_mod:=Button.new();import_mod.text="导入 Mod JSON（粘贴数据包）";import_mod.custom_minimum_size.y=46
 	import_mod.pressed.connect(open_mod_import);pages["status"].add_child(import_mod)
 	pages["status"].add_child(game.label("常态移动  4.2 米/秒\nShift 奔跑  8.4 米/秒\n点击寻路  21 米/秒",19))
-	pages["status"].add_child(game.label("WASD 移动 · E 门 / 楼梯 / 告示牌\nM 校园全图 · 滚轮缩放 · F3 碰撞显示",18))
+	pages["status"].add_child(game.label("WASD 移动 · E 门 / 楼梯 / 告示牌\nM 校园全图 · 鼠标转向 · 按住 Tab 操作界面",18))
 	pages["equipment"].add_child(game.label("装备与委托",24))
 	equipment_rows=VBoxContainer.new();equipment_rows.add_theme_constant_override("separation",12);pages["equipment"].add_child(equipment_rows)
 	pages["skills"].add_child(game.label("法术与战斗专精",24))

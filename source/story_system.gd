@@ -16,14 +16,8 @@ var black_text: Label
 var objective: Label
 var observed_door_x:=0.0
 var scene_token:=""
-var vibrating_door: Sprite2D
-var mentor_gait: RefCounted
-var mentor_sprite: Sprite2D
-var mentor_previous:=Vector2.ZERO
 var played_effects: Array[String]=[]
 var black_durations: Array[float]=[]
-var draw_stamp:=""
-var redraw_elapsed:=0.0
 
 func configure(path: String, content: Dictionary={}) -> bool:
 	var parsed: Variant=content.duplicate(true) if not content.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -122,47 +116,6 @@ func handle(item: Dictionary) -> bool:
 		if data["role_greetings"].has(id):named_conversation(record);return true
 	return false
 
-func _process(delta: float) -> void:
-	if not game.game_started or game.terrain.current_scene==null:return
-	if mentor_gait!=null and is_instance_valid(mentor_sprite):
-		var travel: Vector2=mentor_sprite.position-mentor_previous
-		if not travel.is_zero_approx():mentor_gait.face(2 if travel.x<0 else 3)
-		mentor_gait.advance(delta,travel.length()/maxf(.001,delta));mentor_previous=mentor_sprite.position
-	if door_active():
-		if not is_instance_valid(vibrating_door):
-			var background: Sprite2D=game.terrain.current_scene.background
-			var density: float=1.0/background.scale.x
-			vibrating_door=Sprite2D.new();vibrating_door.texture=background.texture
-			vibrating_door.region_enabled=true
-			vibrating_door.region_rect=Rect2((observed_door_x-12)*density,21.88*density,24*density,50.4*density)
-			vibrating_door.centered=false;vibrating_door.scale=Vector2.ONE/density
-			vibrating_door.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS;add_child(vibrating_door)
-		vibrating_door.position=Vector2(observed_door_x-12+sin(Time.get_ticks_msec()*.038)*.8,21.88)
-	else:
-		if is_instance_valid(vibrating_door):vibrating_door.queue_free();vibrating_door=null
-	redraw_elapsed+=delta
-	var stamp:=str(stage)+"/"+str(running)+"/"+str(game.interior_state)+"/"+str(game.player.position.distance_to(rear_point)<=1100)
-	var flashing: bool=stage in [1,2] and game.interior_state.is_empty() and game.player.position.distance_to(rear_point)<=1100
-	if stamp!=draw_stamp or (flashing and redraw_elapsed>=.05):
-		draw_stamp=stamp;redraw_elapsed=0;queue_redraw()
-
-func _draw() -> void:
-	if not game.game_started:return
-	var phase:=float(Time.get_ticks_msec())/1000.0
-	if stage>=1 and game.interior_state.is_empty():
-		if game.player.position.distance_to(rear_point)>1100:return
-		# Only this rear window is dynamic; the facade remains baked.
-		draw_rect(rear_wall,Color("8b5148"))
-		for y: float in [12.0,24.0,36.0,48.0]:draw_line(rear_wall.position+Vector2(0,y),Vector2(rear_wall.end.x,rear_wall.position.y+y),Color("71483f"),.7,true)
-		draw_line(rear_wall.position,rear_wall.position+Vector2(rear_wall.size.x,0),Color("dddcd2"),2.0,true)
-		draw_line(Vector2(rear_wall.position.x,rear_wall.end.y),rear_wall.end,Color("a99481"),2.0,true)
-		draw_rect(Rect2(window_point-Vector2(25,28),Vector2(50,57)),Color("8b5148"))
-		draw_rect(Rect2(window_point-Vector2(19,20),Vector2(38,38)),Color("dddcd2"))
-		draw_rect(Rect2(window_point-Vector2(16,17),Vector2(32,32)),Color("52798a"))
-		if stage in [1,2]:draw_rect(Rect2(window_point-Vector2(16,17),Vector2(32,32)),Color(.6,.83,1,.35+.3*sin(phase*12)))
-		draw_line(window_point+Vector2(0,-19),window_point+Vector2(0,17),Color("dddcd2"),1.3,true)
-		draw_line(window_point+Vector2(-17,-5),window_point+Vector2(17,-5),Color("dddcd2"),1.3,true)
-
 func speak(id: String) -> void:
 	game.dialogue_view.begin_script(data["dialogues"][id])
 	await game.dialogue_view.script_finished
@@ -210,29 +163,22 @@ func entrance_sequence() -> void:
 	end_sequence();game.show_notice("走廊空无一人。102 教室的门正在震动……")
 
 func make_actor(id: String, at: Vector2, height: float) -> Sprite2D:
-	var image: Image
-	if game.npc_catalog.characters.has(id):image=game.npc_catalog.frame(id,0)
-	else:
-		image=preload("res://monster_scene.gd").portrait(game.battle_asset_root.path_join(game.combat_rules.data["monsters"][id]["art"])).get_image()
-	image.generate_mipmaps()
-	var sprite:=Sprite2D.new();sprite.texture=ImageTexture.create_from_image(image)
-	sprite.scale=Vector2.ONE*height/image.get_height();sprite.offset.y=-image.get_height()*.5
-	sprite.position=at;sprite.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	add_child(sprite);actors.append(sprite);return sprite
+	# Keep a planar transform for the original route and tween tracks.
+	var sprite:=Sprite2D.new()
+	sprite.position=at;sprite.set_meta("id",id)
+	add_child(sprite);actors.append(sprite)
+	game.campus_view.story.place(sprite,id)
+	return sprite
 
 func clear_actors() -> void:
-	mentor_gait=null;mentor_sprite=null
 	for sprite: Sprite2D in actors:
 		if is_instance_valid(sprite):sprite.queue_free()
 	actors.clear()
 
 func play_effect(id: String, at: Vector2, width: float, seconds: float=.6) -> void:
-	var effect:=Effect.new()
-	if not effect.setup(game,id,width,seconds):effect.free();return
-	effect.position=at;add_child(effect)
 	played_effects.append(id)
 	game.sounds.effect(id)
-	await effect.completed
+	await game.campus_view.story.effect(id,at,width,seconds)
 
 func initiation_sequence() -> void:
 	begin_sequence();game.music.story_tone="tension"
@@ -253,12 +199,6 @@ func initiation_sequence() -> void:
 		if game.monster_world.zones.has(zone_key):game.monster_world.zones[zone_key]["monsters"]=[]
 		game.sync_monsters();end_sequence();return
 	var mentor:=make_actor("fei_yan",nav.safe_landing(Vector2(142,143)),game.npc_catalog.height("fei_yan"))
-	mentor_sprite=mentor;mentor_previous=mentor.position
-	var idle: Array[Texture2D]=[]
-	for direction: int in range(4):
-		var art: Image=game.npc_catalog.frame("fei_yan",direction);art.generate_mipmaps();idle.append(ImageTexture.create_from_image(art))
-	mentor_gait=preload("res://walk_animation.gd").new()
-	if not mentor_gait.configure(game.npc_catalog.project_root,game.walk_library["fei_yan"],mentor,game.npc_catalog.height("fei_yan"),idle):mentor_gait=null
 	var first:=make_actor("empty_uniform",nav.safe_landing(Vector2(213,115)),40.8)
 	var second:=make_actor("empty_uniform",nav.safe_landing(Vector2(249,147)),40.8)
 	await speak("encounter")

@@ -4,7 +4,7 @@ const WalkAnimation=preload("res://walk_animation.gd")
 
 const CLASSROOM_OCCUPANTS:=12
 const CORRIDOR_OCCUPANTS:=4
-const WALK_SPEED:=12.0
+const WALK_SPEED:=27.6
 var scene: Node2D
 var game: Node2D
 var records: Array[Dictionary]=[]
@@ -73,7 +73,7 @@ func setup(owner_scene: Node2D, owner_game: Node2D, image: Image) -> void:
 		var seats: Array[int]=[0,2,4,6,9,11,13,15,16,18,20,22]
 		for i: int in range(0 if ten_class or game.day_clock.current_period not in [1,2] else CLASSROOM_OCCUPANTS):
 			var footprint: Rect2=scene.furniture_footprints[seats[i]]
-			var at:=footprint.get_center()+Vector2(0,footprint.size.y*.22)
+			var at:Vector2=scene.seat_position(seats[i])
 			var id: String=game.npc_catalog.ORDINARY_IDS[(seed_value+i)%6]
 			var facing:=1
 			var name_value: String="同学"
@@ -125,6 +125,7 @@ func make_record(uid: String, id: String, name_value: String, at: Vector2, facin
 
 func bake_ordinary(image: Image) -> void:
 	records=records.filter(func(record: Dictionary):return game.relationships.record_alive(record))
+	if image==null:return
 	image.convert(Image.FORMAT_RGBA8)
 	var density: Vector2=Vector2(image.get_size())/scene.dimensions
 	var frame_cache: Dictionary={}

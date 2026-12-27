@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 276">
+<defs>
+<g id="corner" stroke-linejoin="round">
+<path d="M3 52V9Q3 3 9 3H54L42 9H26L9 26V43Z" fill="#a48b62" stroke="#392e22"/>
+<path d="M5 39V10Q5 5 10 5H41M10 23L23 10" fill="none" stroke="#e0c698"/>
+<path d="M9 10L15 9L9 15Z" fill="#49382a"/>
+<path d="M12 29Q15 15 29 12" fill="none" stroke="#c4b092" opacity=".72"/>
+</g>
+</defs>
+<rect x="3" y="3" width="174" height="270" rx="9" fill="none" stroke="#433221"/>
+<rect x="6" y="6" width="168" height="264" rx="6" fill="none" stroke="#b49a72"/>
+<use href="#corner"/><use href="#corner" transform="translate(180 0) scale(-1 1)"/>
+<use href="#corner" transform="translate(0 276) scale(1 -1)"/><use href="#corner" transform="translate(180 276) scale(-1 -1)"/>
+<path d="M7 142H173" stroke="#674d34" stroke-width="4"/>
+<path d="M8 141.5H172" stroke="#ceb58a" stroke-width="1.5"/>
+<path d="M10 142L21 138 32 142 21 146Z M148 142L159 138 170 142 159 146Z" fill="#f1d199" stroke="#634a29"/>
+<path d="M57 253H123M76 257H104" stroke="#705532" opacity=".6"/>
+<path d="M83 253L90 249 97 253 90 257Z" fill="#856233"/>
+<!-- Worn polish follows the outside rim without crossing the illustration. -->
+<g fill="none" stroke-linecap="round" stroke-width="1.7">
+ <path d="M14 4.5H27M33 4.5H36M175 61V75M175 82V86M4.5 218V234M27 271.5H52M134 271.5H143" stroke="#eed7af" opacity=".45"/>
+ <path d="M4 62V87M175 202V214M175 218V220M116 4.5H127M58 271H66" stroke="#473421" opacity=".37"/>
+</g>
+</svg>
+

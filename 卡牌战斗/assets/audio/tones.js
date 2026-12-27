@@ -1,0 +1,1 @@
+function tone(f=420){if(mute)return;try{ac??=new AudioContext();ac.resume();let o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.17);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.18)}catch{}}

@@ -79,6 +79,7 @@ var package_root := ""
 var data: Dictionary = {}
 var model: Dictionary = {}
 var navigation := RoadNavigation.new()
+var campus_view:=preload("res://campus_3d.gd").new()
 var player: CharacterBody2D
 var terrain: Node2D
 var bounds: Rect2
@@ -232,6 +233,16 @@ func _ready() -> void:
 	mobile_controls.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);mobile_layer.add_child(mobile_controls)
 	var phone_layer:=CanvasLayer.new();phone_layer.layer=96;add_child(phone_layer)
 	phone=preload("res://phone.gd").new();phone.game=self;phone.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);phone_layer.add_child(phone)
+	add_child(campus_view)
+	campus_view.setup(self)
+	dialogue_view.stage.setup(campus_view.cast)
+	var styling:=preload("res://ivory_ui.gd").new()
+	gameplay_hud.add_child(styling)
+	styling.install(self)
+	var wardrobe:=preload("res://wardrobe_3d.gd").new()
+	menu_view.portrait.texture=null
+	menu_view.portrait.add_child(wardrobe)
+	wardrobe.setup(campus_view.cast)
 	if "--skip-title" in OS.get_cmdline_user_args():
 		game_started=true
 		if not load_district(navigation.region_at(spawn)):fail("高清地图文件缺失，请保留地图重绘预览文件夹");return
@@ -337,6 +348,7 @@ func save_game_slot(slot: int) -> Dictionary:
 		location=region["name"]
 	else:location=terrain.current_scene.title
 	var state: Dictionary={"scene":scene,"position":[player.position.x,player.position.y],"period":day_clock.display_text(),"camera_zoom":player.camera.zoom.x,"outdoor_zoom":outdoor_zoom,"facing":player.facing,"events":event_state.duplicate(true)}
+	state["look"]=[campus_view.eyes.yaw,campus_view.eyes.pitch]
 	state["combat"]={"hero":combat_rules.hero.duplicate(true),"world":monster_world.snapshot()}
 	state["quests"]=task_system.snapshot()
 	state["economy"]=economy.snapshot()
@@ -383,7 +395,7 @@ func validate_snapshot_contents(state: Dictionary) -> Dictionary:
 		var floor_data: Dictionary=building["floors"][level-1]
 		if kind=="corridor":
 			if not Rect2(3,70,float(building["width_pixels"])-6,110).has_point(at):return error
-			if not FileAccess.file_exists(interior_directory.path_join(floor_data["image"])):return {"ok":false,"error":"存档对应的走廊贴图缺失"}
+
 		else:
 			if not (scene.get("room") is float or scene.get("room") is int):return error
 			var room_index: int=int(scene["room"])
@@ -393,7 +405,7 @@ func validate_snapshot_contents(state: Dictionary) -> Dictionary:
 			var life: String=floor_data["rooms"][room_index].get("life_layout","")
 			var polygon: PackedVector2Array=campus_life.polygon(life) if not life.is_empty() else InteriorScene.classroom_floor(ten)
 			if not Geometry2D.is_point_in_polygon(at,polygon):return error
-			if not FileAccess.file_exists(campus_life.source(life) if not life.is_empty() else interior_info["assets"]["class10" if ten else "ordinary"]):return {"ok":false,"error":"存档对应的教室贴图缺失"}
+
 	else:return error
 	var period: String=str(state.get("period",""))
 	var period_valid:=false
@@ -425,7 +437,9 @@ func queue_restore(state: Dictionary, message: String) -> Dictionary:
 	if battle_view.visible:return {"ok":false,"error":"战斗结束后才能读档"}
 	var checked:=validate_snapshot(state)
 	if not checked["ok"]:return checked
+	campus_view.passage.stop()
 	pending_restore=checked["state"]
+	campus_view.eyes.restore(pending_restore.get("look",[]))
 	pending_restore["notice"]=message
 	pending_npc_talk=""
 	pending_monster=""
@@ -574,7 +588,9 @@ func create_ui() -> void:
 	hud.add_child(top)
 	var column := VBoxContainer.new()
 	top.add_child(column)
-	column.add_child(label("gei子的冒险", 23))
+	var crest:=label("◇   牙 林 一 中   ◇",18)
+	crest.add_theme_color_override("font_color",Color("ecce93"))
+	column.add_child(crest)
 	location_label = label("南门广场", 15)
 	location_label.modulate = Color("9ce0ce")
 	column.add_child(location_label)
@@ -590,7 +606,7 @@ func create_ui() -> void:
 	time_label.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	time_row.add_child(time_label)
 	time_skip_button=Button.new()
-	time_skip_button.text="快进 >>"
+	time_skip_button.text="推进时间"
 	time_skip_button.custom_minimum_size=Vector2(100,28)
 	time_skip_button.add_theme_font_override("font",ui_font)
 	time_skip_button.add_theme_font_size_override("font_size",14)
@@ -599,23 +615,28 @@ func create_ui() -> void:
 	time_skip_button.pressed.connect(fast_forward_time)
 	time_row.add_child(time_skip_button)
 	var help_panel := PanelContainer.new()
-	help_panel.position = Vector2(18, 727)
+	help_panel.anchor_top=1
+	help_panel.anchor_bottom=1
+	help_panel.offset_top=-60
+	help_panel.offset_bottom=-14
+	help_panel.offset_left=18
 	help_panel.add_theme_stylebox_override("panel", panel_style())
 	hud.add_child(help_panel)
 	if OS.has_feature("android") or "--mobile-controls" in OS.get_cmdline_user_args():
 		help_panel.position=Vector2(250,745)
 		help_panel.add_child(label("摇杆移动 · 点击 5倍寻路 · X 交互 · Y 菜单",16))
-	else:help_panel.add_child(label("WASD 移动  Shift 2倍速  点击 5倍寻路  E 交互  M 全图  右键 菜单  R 南门  Esc 暂停", 16))
+	else:help_panel.add_child(label("E  交互     Shift  奔跑     Tab  光标     右键  菜单",14))
 	interaction_label=label("",18)
 	interaction_label.add_theme_color_override("font_outline_color",Color("152824"))
 	interaction_label.add_theme_constant_override("outline_size",4)
 	interaction_label.position=Vector2(440,675)
 	hud.add_child(interaction_label)
+	interaction_label.hide()
 	var map_button := Button.new()
 	map_button.position = Vector2(1110, 18)
 	map_button.anchor_left=1;map_button.anchor_right=1;map_button.offset_left=-250;map_button.offset_right=-100
 	map_button.size = Vector2(150, 46)
-	map_button.text = "M · 校园全图"
+	map_button.text = "M    校园绘卷"
 	map_button.add_theme_font_override("font", ui_font)
 	map_button.pressed.connect(toggle_map)
 	hud.add_child(map_button)
@@ -694,7 +715,7 @@ func update_time_display() -> void:
 	time_label.text=day_clock.display_text()
 	var remaining:=time_skip_cooldown()
 	time_skip_button.disabled=remaining>0 or transition_busy or paused or map_view.visible or menu_view.visible or front_end.visible or dialogue_view.visible or (battle_view!=null and battle_view.visible) or lesson_blocked() or story_blocked() or not game_started
-	time_skip_button.text="冷却中" if remaining>0 else "快进 >>"
+	time_skip_button.text="冷却中" if remaining>0 else "推进时间"
 
 func fast_forward_time() -> void:
 	if not game_started or (phone!=null and phone.visible) or front_end.visible or dialogue_view.visible or (battle_view!=null and battle_view.visible) or transition_busy or paused or map_view.visible or menu_view.visible or lesson_blocked() or story_blocked() or time_skip_cooldown()>0:return
@@ -826,10 +847,15 @@ func allow_motion(from: Vector2, proposed: Vector2) -> bool:
 	var destination:=navigation.region_at(proposed)
 	if destination==terrain.current_id:return true
 	if destination<0:return false
-	var from_cell:=Vector2i((from/24).floor())
-	var on_road: bool=navigation.astar.is_in_boundsv(from_cell) and model["roads"][from_cell.y*320+from_cell.x]=="1"
-	if on_road and navigation.can_cross(terrain.current_id,destination,proposed) and navigation.segment_clear(from,proposed):begin_transition(destination,proposed)
-	return false
+	# A district boundary has no collision of its own.
+	if not navigation.segment_clear(from,proposed):return false
+	refresh_sector.call_deferred(destination)
+	return true
+
+func refresh_sector(destination:int)->void:
+	if transition_busy or not interior_state.is_empty() or not game_started:return
+	if terrain.current_id==destination or navigation.region_at(player.position)!=destination:return
+	if load_district(destination):sync_monsters()
 
 func begin_transition(destination: int, landing: Vector2) -> void:
 	if transition_busy or (battle_view!=null and battle_view.visible):return
@@ -838,11 +864,9 @@ func begin_transition(destination: int, landing: Vector2) -> void:
 	transition_busy=true
 	player.frozen=true
 	player.velocity=Vector2.ZERO
-	var cover:=create_tween()
-	cover.tween_property(fade,"modulate:a",1.0,0.18)
-	await cover.finished
-	terrain.unload()
+	# Keep the previous render alive until the new collision sector is ready.
 	await get_tree().process_frame
+	terrain.unload()
 	if not load_district(destination):
 		fail("区块加载失败，请检查高清地图文件")
 		return
@@ -853,14 +877,15 @@ func begin_transition(destination: int, landing: Vector2) -> void:
 	player.camera.reset_smoothing()
 	await get_tree().physics_frame
 	restore_position_if_blocked()
-	if terrain.current_scene.get("hd_layer")!=null:await terrain.current_scene.hd_layer.wait_for_view()
-	var reveal:=create_tween()
-	reveal.tween_property(fade,"modulate:a",0.0,0.22)
-	await reveal.finished
+
+	fade.modulate.a=0
 	transition_busy=false
 	refresh_player_freeze()
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and campus_view.eyes.captured:
+		campus_view.eyes.turn(event)
+		return
 	if event is InputEventKey and event.pressed or event is InputEventMouseButton and event.pressed or event is InputEventScreenTouch and event.pressed:play_clock.activity()
 	if player==null or menu_view==null or transition_busy:return
 	if phone!=null and phone.visible:
@@ -880,17 +905,7 @@ func _input(event: InputEvent) -> void:
 			lesson_view.close();get_viewport().set_input_as_handled()
 		return
 	if battle_view!=null and battle_view.visible:
-		if event is InputEventKey and event.pressed and not event.echo:
-			if event.keycode in [KEY_ENTER,KEY_KP_ENTER] and not battle_view.result.is_empty():battle_view.close()
-			elif event.keycode==KEY_ESCAPE and not battle_view.busy:
-				if not battle_view.result.is_empty():battle_view.close()
-				elif battle_view.escape_confirmation.visible:battle_view.escape_confirmation.hide()
-				else:battle_view.perform("escape")
-			elif event.keycode in [KEY_1,KEY_2,KEY_3,KEY_4,KEY_5,KEY_6]:battle_view.perform(["physical","magic","dodge","guard","rest","auto"][event.keycode-KEY_1])
-			get_viewport().set_input_as_handled()
-		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT:
-			if not battle_view.busy and battle_view.result.is_empty():battle_view.perform("escape")
-			get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 		return
 	if dialogue_view!=null and dialogue_view.visible:
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -936,9 +951,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F11:toggle_fullscreen()
 	if event is InputEventMouseButton and event.pressed and not paused and not map_view.visible:
 		if event.button_index==MOUSE_BUTTON_LEFT:
+			if campus_view.eyes.captured:
+				interact()
+				return
 			# Touch-generated clicks do not move the OS mouse cursor. Resolve
 			# this event's viewport position rather than its stale mouse cache.
-			var destination: Vector2=get_global_transform_with_canvas().affine_inverse()*event.position
+			var destination: Vector2=campus_view.pick(event.position)
 			if click_interaction(destination): return
 			request_path(destination)
 			return
@@ -972,7 +990,7 @@ func _process(delta: float) -> void:
 			if not record.is_empty() and within_interaction(record["at"]):battle_view.start(record,manager.key)
 	if terrain.current_id>=0:
 		var place: String=model["regions"][terrain.current_id]["name"]
-		location_label.text=notice if notice_time>0 else place+" · "+("5倍自动寻路" if not player.path.is_empty() else "赵慕gei")
+		location_label.text=notice if notice_time>0 else place+(" · 寻路中" if not player.path.is_empty() else "")
 	elif not interior_state.is_empty(): location_label.text=notice if notice_time>0 else terrain.current_scene.title
 	story_regions.game=self
 	if story_regions.tick():interaction_label.text="";return
@@ -983,15 +1001,20 @@ func _process(delta: float) -> void:
 		for item: Dictionary in interactions():
 			if not OS.get_cmdline_user_args().has("--manual-story-checks") and story_system.door_active() and item["action"]=="room" and int(item.get("room",-1))==int(story_system.data["lab_room"]):continue
 			var distance: float=player.position.distance_to(item["at"])
-			if distance<=INTERACTION_RADIUS and distance<best:
+			var reach:=40.0 if item.action in ["entrance","outside"] else (22.0 if item.action in ["room","corridor","up","down_right","down_left"] else INTERACTION_RADIUS)
+			if distance<=reach and distance<best:
 				best=distance
 				nearby=item
 			if distance<=INTERACTION_RADIUS and item["action"] in ["story_seat","story_window"]:
 				best=-1;nearby=item
 			var selected: bool=player.path.is_empty() or item["trigger"].has_point(player.path[-1])
-			if selected and interaction_delay<=0 and not item["action"] in ["board","npc","monster","lesson","story_window","story_seat"] and within_interaction(item["at"]) and item["trigger"].has_point(player.position):
+			if campus_view.passage.locked:selected=false
+			if selected and interaction_delay<=0 and not item["action"] in ["board","npc","monster","lesson","story_window","story_seat"] and distance<=reach and item["trigger"].has_point(player.position):
 				if not (story_system.door_active() and item["action"]=="room" and int(item["room"])==int(story_system.data["lab_room"])):execute_interaction(item)
 				break
+	if not transition_busy and not player.frozen:
+		var aim:Dictionary=campus_view.aimed()
+		if not aim.is_empty() and nearby.get("action","") not in ["story_seat","story_window"]:nearby=aim
 	var interaction_key: String="X" if mobile_controls!=null and mobile_controls.active else "E"
 	interaction_label.text=interaction_key+" · "+interaction_text(nearby) if not nearby.is_empty() and not map_view.visible and not menu_view.visible and not front_end.visible and not dialogue_view.visible and not battle_view.visible and not lesson_blocked() else ""
 
@@ -1037,7 +1060,7 @@ func maximum_clear_zoom() -> float:
 	var raster_density:=4.0
 	if not interior_state.is_empty():
 		if interior_state["kind"]=="corridor":raster_density=float(interior_info.get("corridor_image_density",1))
-		else:raster_density=1.0/terrain.current_scene.background.scale.x
+		else:raster_density=1.0/terrain.current_scene.source_factor
 	return minf(2.4,raster_density/maxf(display_scale.x,display_scale.y))
 
 func interactions() -> Array[Dictionary]:
@@ -1059,7 +1082,10 @@ func interactions() -> Array[Dictionary]:
 		var board:=point(entry["board"])*24
 		items.append({"action":"board","building":entry["id"],"at":point(entry["board_arrival"])*24,"art_at":board,"art_rect":Rect2(board-Vector2(.9,.6)*24,Vector2(1.8,1.2)*24),"trigger":Rect2()})
 		if entry["has_interior"]:
-			items.append({"action":"entrance","building":entry["id"],"at":door+Vector2(0,25),"art_rect":Rect2(door+Vector2(-.95,-2.1)*24,Vector2(1.9,2.1)*24),"trigger":Rect2(door+Vector2(-20,8),Vector2(40,22))})
+			var normal:=Vector2.LEFT if absf(entry.door[0]-entry.box[0])<.1 else Vector2.DOWN
+			var center:=door+normal*17
+			var size:=Vector2(22,74) if normal==Vector2.LEFT else Vector2(74,22)
+			items.append({"action":"entrance","building":entry.id,"at":center,"art_rect":Rect2(center-size*.5,size),"trigger":Rect2(center-size*.5,size)})
 	if OS.get_cmdline_user_args().has("--manual-story-checks"):
 		items.append_array(story_system.extra_interactions())
 		if campaign!=null:items.append_array(campaign.extra_interactions())
@@ -1147,16 +1173,20 @@ func interact() -> void:
 	execute_interaction(nearby)
 
 func execute_interaction(item: Dictionary) -> void:
-	if dialogue_view.visible or (battle_view!=null and battle_view.visible) or transition_busy or lesson_blocked() or not within_interaction(item["at"]):return
+	if dialogue_view.visible or (battle_view!=null and battle_view.visible) or transition_busy or lesson_blocked() or campus_view.passage.locked:return
+	var reach:=40.0 if item.action in ["entrance","outside"] else (22.0 if item.action in ["room","corridor","up","down_right","down_left"] else INTERACTION_RADIUS)
+	if player.position.distance_to(item.at)>reach and not (item.action=="npc" and campus_view.aimed().get("uid","")==item.uid):return
 	if item["action"] in ["entrance","room","corridor","outside"]:sounds.play("door")
 	elif item["action"] in ["npc","board"]:sounds.play("interact")
 	if item["action"]=="npc" and not OS.get_cmdline_user_args().has("--manual-story-checks"):
 		var record: Dictionary=terrain.current_scene.npcs.find(item["uid"])
 		if not record.is_empty():relationships.open(record)
 		return
+	if item.action=="entrance" and item.building in campus_life.rooms.DIRECT:campus_view.passage.remember(campus_view,item)
 	if campus_life.handle(item):return
 	if campaign!=null and campaign.handle(item):return
 	if story_system.handle(item):return
+	campus_view.passage.remember(campus_view,item)
 	var context: Dictionary=interior_state.duplicate()
 	match str(item["action"]):
 		"lesson":lesson_view.open()
@@ -1172,7 +1202,9 @@ func execute_interaction(item: Dictionary) -> void:
 			map_view.open_map(true)
 			player.frozen=true
 		"entrance":
-			change_interior({"building":item["building"],"floor":1,"kind":"corridor"})
+			var building:Dictionary=interior_info.buildings[item.building]
+			var entry_point:=Vector2(building.stairs_center_x,155) if building.has("shafts") else Vector2.INF
+			change_interior({"building":item["building"],"floor":1,"kind":"corridor"},entry_point)
 		"room":
 			context["kind"]="classroom"
 			context["room"]=item["room"]
@@ -1182,17 +1214,24 @@ func execute_interaction(item: Dictionary) -> void:
 			var x: float=room[str(item["side"])+"_door_x"]
 			context["kind"]="corridor"
 			context.erase("room")
-			change_interior(context,Vector2(x*24,122))
+			var end:int=room.get("end",0)
+			change_interior(context,Vector2(x*24-end*23,127 if end!=0 else 94))
 		"up","down_left","down_right":
 			context["floor"]=int(context["floor"])+(1 if item["action"]=="up" else -1)
 			var building: Dictionary=interior_info["buildings"][context["building"]]
+			if item.has("shaft"):
+				var dx:=1.03 if item.action=="up" else -1.03
+				change_interior(context,Vector2((item.shaft+dx)*24,97))
+				return
 			var source_x:=728.0 if item["action"]=="up" else 941.0
 			var x:=float(building["stairs_center_x"])-72+(source_x-605)*144/670
 			change_interior(context,Vector2(x,120))
 		"outside":
 			for entry: Dictionary in interior_info["entrances"]:
 				if entry["id"]==context["building"]:
-					teleport_outdoor(point(entry["arrival"])*24)
+					var door:=point(entry.door)*24
+					var normal:=Vector2.LEFT if absf(entry.door[0]-entry.box[0])<.1 else Vector2.DOWN
+					teleport_outdoor(door+normal*33)
 					break
 
 func change_interior(context: Dictionary, landing: Vector2=Vector2(INF,INF), side: String="front") -> void:
@@ -1207,11 +1246,7 @@ func change_interior(context: Dictionary, landing: Vector2=Vector2(INF,INF), sid
 	player.frozen=true
 	player.path.clear()
 	player.velocity=Vector2.ZERO
-	var cover:=create_tween()
-	cover.tween_property(fade,"modulate:a",1.0,.18)
-	await cover.finished
 	terrain.unload()
-	await get_tree().process_frame
 	var scene: Node2D=preload("res://campaign_room.gd").new() if context["building"] in ["B06","B15","STORY_HOUSE","STORY_SEAL"] else InteriorScene.new()
 	if not scene.setup(interior_info,context,interior_directory,self):
 		scene.free()
@@ -1240,9 +1275,7 @@ func change_interior(context: Dictionary, landing: Vector2=Vector2(INF,INF), sid
 	interaction_delay=.7
 	await get_tree().physics_frame
 	restore_position_if_blocked()
-	var reveal:=create_tween()
-	reveal.tween_property(fade,"modulate:a",0.0,.22)
-	await reveal.finished
+	fade.modulate.a=0
 	transition_busy=false
 	refresh_player_freeze()
 

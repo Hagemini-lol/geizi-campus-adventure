@@ -5,6 +5,8 @@ const HERO_REPLIES: Array[String]=["你好！见到你也很高兴。","嗨，�
 const SPEAKING_COLOR:=Color.WHITE
 const LISTENING_COLOR:=Color(.38,.42,.38,1)
 var game: Node2D
+var stage:=preload("res://dialogue_3d.gd").new()
+var partner:=""
 var frame: TextureRect
 var portrait: TextureRect
 var left_portrait: TextureRect
@@ -36,7 +38,11 @@ func button_style(color: Color) -> StyleBoxFlat:
 	style.content_margin_left=18;style.content_margin_right=18
 	return style
 
+var song:=SystemFont.new()
+
 func _ready() -> void:
+	song.font_names=PackedStringArray(["SimSun","宋体","Songti SC","Noto Serif CJK SC"])
+	song.fallbacks=[game.ui_font]
 	rng.randomize()
 	mouse_filter=Control.MOUSE_FILTER_STOP
 	var shade:=ColorRect.new()
@@ -46,6 +52,8 @@ func _ready() -> void:
 	left_portrait=make_portrait(0.0,1.0/3.0)
 	right_portrait=make_portrait(2.0/3.0,1.0)
 	portrait=right_portrait
+	left_portrait.hide();right_portrait.hide()
+	add_child(stage)
 	var panel:=Control.new()
 	panel.z_index=100
 	panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -59,17 +67,24 @@ func _ready() -> void:
 	frame.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	frame.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	panel.add_child(frame)
-	name_label=game.label("",23);name_label.position=Vector2(120,53)
+	frame.hide()
+	var backing:=Control.new()
+	backing.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	backing.position=Vector2(65,46)
+	backing.size=Vector2(970,283)
+	backing.draw.connect(func():preload("res://ivory_ui.gd").ornament(backing))
+	panel.add_child(backing)
+	name_label=game.label("",23);name_label.position=Vector2(144,72)
 	name_label.z_index=10
-	name_label.add_theme_color_override("font_color",Color("355236"))
+	name_label.add_theme_color_override("font_color",Color("ebc786"))
 	panel.add_child(name_label)
-	speech=game.label("",24);speech.position=Vector2(190,122);speech.size=Vector2(810,85)
+	speech=game.label("",24);speech.position=Vector2(144,122);speech.size=Vector2(815,110)
 	speech.z_index=10
 	speech.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	speech.add_theme_color_override("font_color",Color("344a32"));panel.add_child(speech)
-	turn_hint=game.label("",16);turn_hint.position=Vector2(190,258)
+	speech.add_theme_color_override("font_color",Color("f7efdf"));panel.add_child(speech)
+	turn_hint=game.label("",16);turn_hint.position=Vector2(144,258)
 	turn_hint.z_index=10
-	turn_hint.add_theme_color_override("font_color",Color("59714a"));panel.add_child(turn_hint)
+	turn_hint.add_theme_color_override("font_color",Color("a3cabe"));panel.add_child(turn_hint)
 	var mobile: bool=OS.has_feature("android") or "--mobile-controls" in OS.get_cmdline_user_args()
 	var row:=HBoxContainer.new();row.position=Vector2(690,246);row.size=Vector2(325,64 if mobile else 45)
 	row.z_index=20
@@ -81,7 +96,7 @@ func _ready() -> void:
 		for state: String in ["normal","focus"]:option.add_theme_stylebox_override(state,button_style(Color("e1eccd")))
 		option.add_theme_stylebox_override("hover",button_style(Color("f0f5de")))
 		option.add_theme_stylebox_override("pressed",button_style(Color("c4d4ae")))
-		for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:option.add_theme_color_override(state,Color("395434"))
+		for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:option.add_theme_color_override(state,Color("ffe9be"))
 		if key=="确认":confirm=option;option.pressed.connect(accept)
 		else:cancel=option;option.pressed.connect(close)
 		row.add_child(option)
@@ -102,14 +117,7 @@ func make_portrait(left: float, right: float) -> TextureRect:
 	return image
 
 func greet(record: Dictionary) -> void:
-	var image:=Image.load_from_file(game.resolve_path(game.dialogue_path))
-	if image==null:game.show_notice("对话框素材缺失");return
-	image.generate_mipmaps();frame.texture=ImageTexture.create_from_image(image)
-	var hero: Image=game.npc_catalog.frame("zhao_mugei",0)
-	var other: Image=game.npc_catalog.dialogue_portrait(record["character"])
-	if hero==null or other==null:frame.texture=null;game.show_notice("对话人物素材缺失");return
-	hero.generate_mipmaps();left_portrait.texture=ImageTexture.create_from_image(hero)
-	other.generate_mipmaps();right_portrait.texture=ImageTexture.create_from_image(other)
+	partner=record["character"]
 	speaker_name=record["name"]
 	var options:=GREETINGS.duplicate()
 	var replies:=HERO_REPLIES.duplicate()
@@ -130,6 +138,7 @@ func greet(record: Dictionary) -> void:
 
 func set_turn(turn: int) -> void:
 	current_turn=turn
+	stage.show_line(partner if turn==0 else "zhao_mugei",partner)
 	active_speaker="npc" if turn==0 else "hero"
 	name_label.text=speaker_name if turn==0 else "赵慕gei"
 	speech.text=last_greeting if turn==0 else hero_reply
@@ -170,15 +179,12 @@ func close(play_sound: bool=true) -> void:
 
 func begin_script(lines: Array, mandatory: bool=true, callback: Callable=Callable()) -> void:
 	script_lines=game.relationships.adapt_lines(lines);script_index=0;script_mode=true;script_mandatory=mandatory;script_callback=callback
-	var image:=Image.load_from_file(game.resolve_path(game.dialogue_path));image.generate_mipmaps()
-	frame.texture=ImageTexture.create_from_image(image)
-	var hero: Image=game.npc_catalog.frame("zhao_mugei",0);hero.generate_mipmaps();left_portrait.texture=ImageTexture.create_from_image(hero)
-	right_portrait.texture=null
-	for row: Dictionary in script_lines:
-		var actor: String=row.get("actor","")
-		if actor in ["system","zhao_mugei"] or not game.npc_catalog.characters.has(actor):continue
-		var other: Image=game.npc_catalog.dialogue_portrait(actor);other.generate_mipmaps()
-		right_portrait.texture=ImageTexture.create_from_image(other);break
+	partner=""
+	for row:Dictionary in script_lines:
+		var id:String=row.get("actor","")
+		if id not in ["system","zhao_mugei"] and game.npc_catalog.characters.has(id):
+			partner=id
+			break
 	confirm.text="◇ 确认";cancel.disabled=mandatory
 	game.player.path.clear();game.player.velocity=Vector2.ZERO;game.gameplay_hud.hide()
 	display_script_turn();show();game.refresh_player_freeze()
@@ -187,9 +193,9 @@ func display_script_turn() -> void:
 	var row: Dictionary=script_lines[script_index]
 	var actor: String=row.get("actor","system")
 	active_speaker="hero" if actor=="zhao_mugei" else "npc"
-	if actor!="zhao_mugei" and actor!="system" and game.npc_catalog.characters.has(actor):
-		var art: Image=game.npc_catalog.dialogue_portrait(actor)
-		art.generate_mipmaps();right_portrait.texture=ImageTexture.create_from_image(art)
+	if actor not in ["system","zhao_mugei"] and game.npc_catalog.characters.has(actor):partner=actor
+	if game.relationships.target.is_empty():stage.show_line(actor,partner)
+	else:stage.hide()
 	name_label.text="提示" if actor=="system" else str(game.npc_catalog.characters.get(actor,{}).get("display_name","赵慕gei"))
 	speech.text=str(row["text"])
 	left_portrait.modulate=SPEAKING_COLOR if actor=="zhao_mugei" else LISTENING_COLOR

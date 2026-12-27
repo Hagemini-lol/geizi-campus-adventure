@@ -31,7 +31,7 @@ func _ready() -> void:
 	mouse_filter=Control.MOUSE_FILTER_STOP;theme=game.menu_view.shared_theme
 	var shade:=ColorRect.new();shade.color=Color(0.02,.035,.045,.62);shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(shade)
 	panel=Control.new();panel.size=Vector2(420,760);add_child(panel)
-	var background:=TextureRect.new();background.texture=art("phone_screen_base");background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);background.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;background.mouse_filter=Control.MOUSE_FILTER_IGNORE;panel.add_child(background)
+	panel.draw.connect(func():preload("res://ivory_ui.gd").ornament(panel))
 	var column:=VBoxContainer.new();column.position=Vector2(30,80);column.size=Vector2(360,600);column.add_theme_constant_override("separation",12);panel.add_child(column)
 	heading=game.label("赵慕gei的手机",22);heading.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;column.add_child(heading)
 	var scroll:=ScrollContainer.new();scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL;scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;column.add_child(scroll)

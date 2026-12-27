@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">
+<title>gei子的冒险 · 校园漫游</title>
+<link rel="stylesheet" href="卡牌战斗/assets/fonts/mirror/mirror.css">
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#101c21;color:#fff2cf;font-size:17px;letter-spacing:2px}
+canvas,iframe,#cover,#map{position:fixed;inset:0;width:100%;height:100%;border:0}
+#cover{background:#111 url("资源/原项目/assets/ui/covers/游戏封面.png") center/contain no-repeat;z-index:4}
+button,#help,#place,#prompt{position:absolute;border:1px solid #e1cd9355;background:#102329db;padding:13px 21px;box-shadow:0 4px 20px #101e2422;border-radius:4px;font:inherit;font-style:italic;color:inherit;letter-spacing:inherit}
+button,#prompt{cursor:pointer;bottom:10%;left:50%;transform:translateX(-50%);border-color:#edd499;min-width:235px;text-align:center}
+button:hover,#prompt:hover{background:#354a49}
+#place{left:3%;top:5%;border-left:3px solid #f8cb73}
+#help{bottom:3%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,1.15vw,17px)}
+#map{background:#07151ce8;object-fit:contain;cursor:pointer}
+#prompt{bottom:17%}#hint{position:absolute;top:6%;right:3%;color:white;text-shadow:0 2px 5px #132328}
+</style>
+<body><canvas></canvas>
+<section id="hud"><div id="place"></div><div id="hint"></div><button id="prompt">E　与老李切磋</button>
+<div id="help">WASD 移动　 Shift 奔跑　 拖动视角　 滚轮缩放　 M 地图　 R 回南门　 Esc 封面</div></section>
+<img id="map" hidden src="资源/地图/校园绘卷.png">
+<div id="cover"><button id="start">进入校园　 ›</button></div>
+<script src="卡牌战斗/world/three.min.js"></script>
+<script src="卡牌战斗/world/campus-model.js"></script>
+<script src="卡牌战斗/world/cinema.js"></script><script src="卡牌战斗/world/world.js"></script>
+<script src="卡牌战斗/engine/runtime.js"></script>
+<script src="卡牌战斗/world/explore.js"></script></body></html>

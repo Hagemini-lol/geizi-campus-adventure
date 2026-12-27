@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>战斗</title>
+<link rel="stylesheet" href="../../assets/styles/battle.css">
+<link rel="stylesheet" href="../../assets/fonts/mirror/mirror.css">
+<link rel='stylesheet' href='../../assets/styles/materials.css'>
+
+<link rel='stylesheet' href='../../assets/art/effects/hud-motion.css'>
+<link rel='stylesheet' href='../../assets/art/effects/ending.css'>
+<link rel='stylesheet' href='scene.css'>
+<link rel="stylesheet" href="intel.css">
+<link rel="stylesheet" href="discard.css">
+<link rel="stylesheet" href="details.css">
+<body>
+<div id="game">
+
+<div id="top"><div><button onclick="modal('quit')">⚐ 认输</button><button onclick="modal('log')">战报</button></div><div><button onclick="modal('help')">规则与设置</button><button id="auto">自动战斗</button><button id="sound" onclick="mute=!mute;this.innerText=mute?'开启音效':'静音';tone()">静音</button><button onclick="modal('pause')">Ⅱ 暂停</button></div></div>
+<div id="round"></div>
+<aside class="panel" id="book"><h2>情报</h2><h3>心声</h3><div id="thought"></div><h3>已知敌情</h3><div id="seen"></div><h3>行动顺序</h3><div id="plan"></div><button onclick="modal('deck')">查看牌库</button></aside>
+
+<div class="stats" id="es"></div><div class="stats" id="ps"></div>
+<div id="stage"></div><div id="notice"></div>
+<section id="desk"><div id="ap"></div><div id="hand"></div><button id="sort">整理卡牌</button>
+<div id="ops">
+  <span id="go-hint" aria-hidden="true">开始行动</span>
+  <button id="go" aria-label="开始行动"></button>
+</div></section>
+<div id="overlay" hidden><div id="modal" class="panel"></div></div>
+</div>
+<script src="layout.js"></script>
+
+<script src="../../assets/art/icons.js"></script>
+<script src="../../assets/audio/tones.js"></script>
+<script src="../../cards/disabled.js"></script>
+<script src="../../cards/effects/blocks.js"></script>
+<script src="../../cards/effects/combat.js"></script>
+<script src="../../cards/effects/chain.js"></script>
+<script src="../../cards/effects/descriptions.js"></script>
+<script src="../../cards/registry.js"></script>
+<script src="../../cards/decks.js"></script>
+<script src="../../cards/slash/card.js"></script>
+<script src="../../cards/guard/card.js"></script>
+<script src="../../cards/insight/card.js"></script>
+<script src="../../cards/thornNet/card.js"></script>
+<script src="../../cards/charge/card.js"></script>
+<script src="../../cards/riposte/card.js"></script>
+<script src="../../cards/holyHeal/card.js"></script>
+<script src="../../cards/flameBlade/card.js"></script>
+<script src="../../cards/feint/card.js"></script>
+<script src="../../cards/quickThrust/card.js"></script>
+<script src="../../cards/moonBreak/card.js"></script>
+<script src="../../cards/corona/card.js"></script>
+<script src="../../cards/chainSlash/card.js"></script>
+<script src='../../assets/art/enemy-hand.js'></script>
+
+<script src="../../cards/sidestep/card.js"></script>
+<script src="../../cards/windStep/card.js"></script>
+<script src="../../cards/shadowStep/card.js"></script>
+<script src="intel.js"></script>
+<script src="../../cards/schoolFire/card.js"></script>
+<script src="../../cards/schoolLight/card.js"></script>
+<script src="../../cards/schoolFrost/card.js"></script>
+<script src="../../cards/schoolBolt/card.js"></script>
+<script src="battle.js"></script>
+
+<script src="action-hint.js"></script>
+
+<script src="../../assets/fonts/mirror/mirror.js"></script>
+<script src="../../assets/art/effects/hud-motion.js"></script>
+
+<script src="ending.js"></script>
+<script src='scene.js'></script>
+<script src='adapter.js'></script>
+<script src="hand-input.js"></script>
+<script src="card-details.js"></script>
+<script src="detail-view.js"></script>
+<script src="interface.js"></script>
+</body></html>

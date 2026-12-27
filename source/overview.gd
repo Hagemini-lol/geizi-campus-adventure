@@ -13,7 +13,7 @@ func _ready() -> void:
 
 func open_map(teleport: bool=false) -> void:
 	teleport_mode=teleport
-	var source:=Image.load_from_file(game.interior_info["assets"]["whole_map"])
+	var source:=Image.load_from_file(game.package_root.path_join("资源/地图/校园绘卷.png"))
 	if source==null: game.show_notice("学校全图素材缺失"); return
 	source.generate_mipmaps()
 	map_texture=ImageTexture.create_from_image(source)
@@ -48,13 +48,13 @@ func close_map() -> void:
 
 func _draw() -> void:
 	if map_texture==null:return
-	draw_rect(Rect2(Vector2.ZERO,size),Color(0.025,.055,.065,.995))
+	draw_rect(Rect2(Vector2.ZERO,size),Color("111723f8"))
 	var display_scale:=get_viewport().get_stretch_transform().get_scale().abs()
 	var height:=minf(size.y-106,map_texture.get_height()/maxf(display_scale.x,display_scale.y))
-	var factor:=height/map_texture.get_height()
-	map_box=Rect2(34,57,map_texture.get_width()*factor,height)
+	var factor:=height/1420.0
+	map_box=Rect2(34,57,1108*factor,height)
 	draw_texture_rect(map_texture,map_box,false)
-	draw_rect(map_box,Color("c8d8ce"),false,2)
+	draw_rect(map_box,Color("c8a36a"),false,2)
 	label_boxes=[]
 	list_boxes=[]
 	for index: int in range(selections.size()):
@@ -75,19 +75,19 @@ func _draw() -> void:
 		box.position.y=clampf(box.position.y,map_box.position.y,map_box.end.y-box.size.y)
 		label_boxes.append(box)
 		if box.get_center().distance_to(center)>14: draw_line(center,box.get_center(),Color("ffedb5"),1,true)
-		draw_rect(box,Color(.025,.1,.12,.87))
+		draw_rect(box,Color("1b2030e8"))
 		draw_string(game.ui_font,box.position+Vector2(5,15),title,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color("ffedb5"))
 		var columns_width: float=(size.x-map_box.end.x-65)*.5
 		var list_box:=Rect2(map_box.end.x+25+(index/16)*columns_width,66+(index%16)*38,columns_width-8,33)
 		list_boxes.append(list_box)
-		draw_rect(list_box,Color("1d393e") if index%2==0 else Color("152c31"))
-		draw_string(game.ui_font,list_box.position+Vector2(12,23),str(index+1)+". "+title,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("e1eee7"))
+		draw_rect(list_box,Color("242d3d") if index%2==0 else Color("1a2230"))
+		draw_string(game.ui_font,list_box.position+Vector2(12,23),str(index+1)+". "+title,HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("f8e6c1"))
 	if game.interior_state.is_empty():
 		var hero: Vector2=map_box.position+Space.unproject(game.player.position)*factor
 		draw_circle(hero,6,Color.BLACK)
 		draw_circle(hero,4,Color("ffcf65"))
 	draw_string(game.ui_font,Vector2(28,34),"校园全图 · "+("点击建筑文字或右侧地点传送" if teleport_mode else "点击地图空地自动寻路 · 点击文字选择地点"),HORIZONTAL_ALIGNMENT_LEFT,-1,22,Color.WHITE)
-	draw_string(game.ui_font,Vector2(28,size.y-20),"学校原始大图 · 320 × 360 米 · M / Esc 关闭",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("a6d6c9"))
+	draw_string(game.ui_font,Vector2(28,size.y-20),"牙林一中 · 320 × 360 米 · M / Esc 关闭",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("a6d6c9"))
 
 func choose(index: int) -> void:
 	var target: Vector2=game.safe_outdoor(selections[index]["destination"])
@@ -104,7 +104,7 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 			return
 	if map_box.has_point(event.position):
-		var source: Vector2=(event.position-map_box.position)/map_box.size*map_texture.get_size()
+		var source: Vector2=(event.position-map_box.position)/map_box.size*Vector2(1108,1420)
 		var target:=Space.project(source)
 		if game.navigation.walkable(target):
 			close_map()

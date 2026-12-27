@@ -1,0 +1,31 @@
+/* The green fill snaps to the new value. Each recent hit has its own white segment. */
+#game .bar i{transition:none;position:relative}
+.hp-loss{position:absolute;inset-block:0;background:#fff;animation:loss-fade 1s both linear}
+@keyframes loss-fade{0%,26%{opacity:1}65%{opacity:.55}100%{opacity:0}}
+#game .stats .bar .life.hurt{animation:hp-hit var(--hurt-time) both}
+@keyframes hp-hit{
+  0%,16%,62%{color:#ff3737}
+  0%,36%,100%{translate:0 0}
+  7%{translate:-3px 1px}
+  15%{translate:3px -1px}
+  23%{translate:-2px 0}
+  30%{translate:1px 1px}
+  100%{color:white}
+}
+flip-digit{display:inline-block;position:relative;vertical-align:-.065em;width:.546em;height:.87em;margin:0 .024em;perspective:2.5em;line-height:0}
+flip-face{position:absolute;inset:0;display:block;width:100%;height:100%;transform-origin:center;backface-visibility:hidden}
+#game flip-face svg{width:100%;height:100%;margin:0;vertical-align:top}
+.bar flip-digit{height:.98em;width:.615em;vertical-align:-.07em}
+.new-top,.fold{clip-path:inset(-18% -18% 49.75%)}
+.old-bottom,.unfold{clip-path:inset(49.75% -18% -18%)}
+.fold,.unfold{animation:page-out var(--duration) var(--lag) both linear}
+.unfold{animation-name:page-in}
+@keyframes page-out{from{transform:rotateX(0)}49%,100%{transform:rotateX(-90deg);filter:brightness(.48)}}
+@keyframes page-in{0%,49%{transform:rotateX(90deg);filter:brightness(.5)}88%{transform:rotateX(-9deg)}100%{transform:rotateX(0)}}
+#game:has(#overlay:not([hidden])) :is(.hp-loss,.hurt,.fold,.unfold){animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ #game :is(.fold,.unfold){animation-duration:1ms;animation-delay:0ms}
+ #game .life.hurt{translate:none!important}
+}
+
+#game .stats .bar b .life flip-face svg path{stroke:#162a24!important;stroke-width:10;paint-order:stroke fill}
