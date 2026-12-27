@@ -5,12 +5,13 @@ var was_inside:=false
 var last_kind:=""
 var captured:=false
 var pending:=Vector2.INF
+var height:=1.58
 var walking:=0.0
 var bob:=0.0
 
 func update_cursor(game:Node2D,active:bool)->void:
 	if DisplayServer.get_name()=="headless":return
-	var enabled:bool=active and game.get_window().has_focus() and not game.player.frozen and not game.paused and not game.transition_busy and not game.story_blocked() and not game.dialogue_view.visible and not game.battle_view.visible and not game.menu_view.visible and not game.map_view.visible and not game.phone.visible and not game.lesson_blocked() and not Input.is_key_pressed(KEY_TAB)
+	var enabled:bool=active and game.get_window().has_focus() and not game.player.frozen and not game.paused and not game.transition_busy and not game.story_blocked() and not game.dialogue_view.visible and not game.battle_view.visible and not game.menu_view.visible and not game.map_view.visible and not game.phone.visible and not game.lesson_blocked() and not game.preferences.held("鼠标指针")
 	if enabled!=captured:
 		captured=enabled
 		Input.mouse_mode=Input.MOUSE_MODE_CAPTURED if enabled else Input.MOUSE_MODE_VISIBLE
@@ -42,7 +43,7 @@ func movement(raw:Vector2,floor_view:RefCounted)->Vector2:
 	var v:=raw.rotated(-yaw)
 	if floor_view.active<0:return v
 	v/=floor_view.scale2
-	return Vector2(v.y,v.x).normalized()*raw.length()
+	return Vector2(v.y,v.x)
 
 func show_view(host:Node3D,delta:float)->void:
 	var game:Node2D=host.game
@@ -52,7 +53,8 @@ func show_view(host:Node3D,delta:float)->void:
 	var cam:Camera3D=host.view
 	cam.fov=73
 	cam.near=.035
-	cam.position=host.hero.position+Vector3.UP*(1.58+sin(walking)*bob)
+	height=move_toward(height,.93 if game.player.crouching else 1.58,delta*3.5)
+	cam.position=host.hero.position+Vector3.UP*(height+sin(walking)*bob)
 	if host.indoors.visible:cam.position+=host.floor_view.camera_shift
 	cam.rotation=Vector3(pitch,yaw,0)
 	host.hero.hide()

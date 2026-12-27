@@ -1,18 +1,23 @@
 from pathlib import Path
-import json, shutil
+import json, shutil, os
 
 game=Path(__file__).resolve().parents[1]
 stage=game/'android_source'
 stage.mkdir(exist_ok=True)
 for source in (game/'source').iterdir():
     if source.is_file() and source.name!='export_presets.cfg':shutil.copy2(source,stage/source.name)
+tools=Path(os.getenv('CAMPUS_ANDROID_TOOLS',game/'android_tools'))
+model=Path('卡牌战斗/world/campus-model.js')
+(stage/'package'/model.parent).mkdir(parents=True,exist_ok=True)
+shutil.copy2(game/model,stage/'package'/model)
 package=stage/'package';package.mkdir(exist_ok=True)
 (package/'.gdignore').write_text('',encoding='utf-8')
 shutil.copytree(game/'资源',package/'资源',dirs_exist_ok=True)
 for name in ['素材引用.json','战斗与刷新配置.json','办公室配置.json','剧情配置.json','任务配置.json','物资与交易配置.json','关系与攻略配置.json']:
     shutil.copy2(game/name,package/name)
+shutil.copy2(game/'资源/原项目/assets/ui/covers/游戏封面.png',stage/'icon.png')
 project=(stage/'project.godot').read_text(encoding='utf-8')
-project=project.replace('[application]','[application]\nconfig/mobile_bundle=true\nconfig/quit_on_go_back=false')
+project=project.replace('[application]','[application]\nconfig/icon="res://icon.png"\nconfig/mobile_bundle=true\nconfig/quit_on_go_back=false')
 project=project.replace('window/stretch/mode="canvas_items"','window/stretch/mode="canvas_items"\nwindow/stretch/aspect="expand"\nwindow/handheld/orientation=0')
 project=project.replace('[rendering]','[rendering]\ntextures/vram_compression/import_etc2_astc=true')
 project+='\n[input_devices]\npointing/emulate_mouse_from_touch=false\npointing/emulate_touch_from_mouse=false\n\n[editor_plugins]\nenabled=PackedStringArray("res://addons/raw_bundle/plugin.cfg")\n'
@@ -35,7 +40,7 @@ var exporter:=RawBundle.new()
 func _enter_tree() -> void:
     add_export_plugin(exporter)
     var settings:=EditorInterface.get_editor_settings()
-    var tools:=ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir().path_join("android_tools")
+    var tools:=OS.get_environment("CAMPUS_ANDROID_TOOLS")\n    if tools.is_empty():tools=ProjectSettings.globalize_path("res://").trim_suffix("/").get_base_dir().path_join("android_tools")
     var java:=""
     for folder: String in DirAccess.get_directories_at(tools.path_join("jdk")):
         if FileAccess.file_exists(tools.path_join("jdk").path_join(folder).path_join("bin/java.exe")):
@@ -44,7 +49,7 @@ func _enter_tree() -> void:
     settings.set_setting("export/android/android_sdk_path",tools.path_join("sdk"))
 func _exit_tree() -> void:remove_export_plugin(exporter)
 ''',encoding='utf-8')
-template=(game/'android_tools/templates/android_release.apk').as_posix()
+template=(tools/'templates/android_release.apk').as_posix()
 preset=f'''[preset.0]
 name="Android"
 platform="Android"
@@ -62,11 +67,11 @@ architectures/armeabi-v7a=true
 architectures/arm64-v8a=true
 architectures/x86=false
 architectures/x86_64=false
-version/code=16
-version/name="1.9.1"
+version/code=17
+version/name="2.0.0"
 package/unique_name="org.campus.gei.adventure"
 package/name="gei子的冒险"
-package/signed=true
+package/signed=false
 screen/immersive_mode=true
 screen/edge_to_edge=false
 permissions/internet=false

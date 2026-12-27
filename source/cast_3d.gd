@@ -1,6 +1,8 @@
 extends RefCounted
 # Bake only the visible cast. Reuse a torso and joint meshes across all instances.
 var models:Dictionary={}
+var walk:=preload("res://walk_cycle.gd").new()
+var local:=preload("res://local_rig.gd").new()
 var assets:Dictionary
 var mesh_library:Callable
 const AXES:=Basis(Vector3.RIGHT,-PI/2)
@@ -17,10 +19,7 @@ func mesh(groups:Array) -> ArrayMesh:
 			var basis:=Basis(Vector3(a[0],a[4],a[8]),Vector3(a[1],a[5],a[9]),Vector3(a[2],a[6],a[10]))
 			var transform:=Transform3D(AXES*basis,AXES*Vector3(a[3],a[7],a[11]))
 			st.append_from(mesh_library.call(part[0]),0,transform)
-	var mat:=StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo=true
-	mat.vertex_color_is_srgb=true
-	st.set_material(mat)
+	st.set_material(preload("res://cel_material.gd").create())
 	models[id]=st.commit()
 	return models[id]
 
@@ -34,9 +33,11 @@ func limb(body:Node3D,tag:String,groups:Array,height:float) -> void:
 	joint.add_child(skin)
 	body.add_child(joint)
 
-func spawn(id:String,seated:=false) -> Node3D:
+func spawn(id:String,seated:=false,uid:="") -> Node3D:
 	var body:=Node3D.new()
 	body.set_meta("character",id)
+	walk.assign(body,id,uid)
+	if local.attach(body,id,seated):return body
 	if id in ENEMIES:
 		limb(body,"Torso",["ink" if id=="ink_slime" else id],0)
 		body.set_meta("creature",true)
@@ -61,30 +62,34 @@ func spawn(id:String,seated:=false) -> Node3D:
 	var profile:Dictionary=assets.profiles[id]
 	body.scale=Vector3(profile.width,profile.height,profile.depth)
 	body.set_meta("seated",seated)
-	body.set_meta("pace",float(body.get_instance_id()%97)*.066)
 	body.set_meta("stride",0.)
 	return body
 
 func animate(body:Node3D,time:float,moving:bool,speaking:=false) -> void:
+	var pose:=walk.sample(body,time,moving)
+	if body.has_meta("rigged"):
+		local.animate(body,time,pose,speaking)
+		return
 	var torso:Node3D=body.get_node("Torso")
 	if body.has_meta("creature"):
 		torso.position.y=.07+.065*sin(time*3)
 		torso.rotation.z=.035*sin(time*2)
 		return
-	var stride:=lerpf(body.get_meta("stride"),1. if moving else 0.,.24)
-	body.set_meta("stride",stride)
-	var phase:float=time*7.3+body.get_meta("pace")
-	torso.rotation.x=.029*sin(time*6) if speaking else -.026*stride
-	torso.rotation.y=.058*sin(phase)*stride
-	torso.position.y=.82+absf(sin(phase))*.028*stride+sin(time*2)*.004
+	var weight:float=pose.get("weight",0.)
+	var lift:float=pose.get("lift",0.)
+	torso.quaternion=Quaternion(Vector3.RIGHT,.029*sin(time*6) if speaking else 0.).slerp(pose.get("上半身",Quaternion.IDENTITY),weight)
+	torso.position.y=.82+lift+sin(time*2)*.004*(1.-weight)
 	if body.get_meta("seated"):return
 	for s in ["1","-1"]:
-		var wave:=sin(phase)*float(s)
-		var flex:=maxf(0,cos(phase)*float(s))
-		body.get_node("Leg"+s).rotation.x=(wave*.42-flex*.27)*stride
-		body.get_node("Leg"+s+"/Knee"+s).rotation.x=flex*.62*stride
-		body.get_node("Arm"+s).rotation.x=-wave*.28*stride+.06
-		body.get_node("Arm"+s+"/Elbow"+s).rotation.x=-.16-.14*stride
+		var side: String="左" if s=="1" else "右"
+		var leg:Node3D=body.get_node("Leg"+s)
+		var arm:Node3D=body.get_node("Arm"+s)
+		leg.position.y=.8+lift
+		arm.position.y=1.37+lift
+		leg.quaternion=Quaternion.IDENTITY.slerp(pose.get(side+"足",Quaternion.IDENTITY),weight)
+		leg.get_node("Knee"+s).quaternion=Quaternion.IDENTITY.slerp(pose.get(side+"ひざ",Quaternion.IDENTITY),weight)
+		arm.quaternion=Quaternion(Vector3.RIGHT,.06).slerp(pose.get(side+"腕",Quaternion.IDENTITY),weight)
+		arm.get_node("Elbow"+s).quaternion=Quaternion(Vector3.RIGHT,-.16).slerp(pose.get(side+"ひじ",Quaternion.IDENTITY),weight)
 		if speaking and s=="-1":
 			body.get_node("Arm"+s).rotation.x=-.43
 			body.get_node("Arm"+s+"/Elbow"+s).rotation.x=-.91+.21*sin(time*4)

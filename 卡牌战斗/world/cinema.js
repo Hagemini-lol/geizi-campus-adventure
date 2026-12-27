@@ -12,7 +12,7 @@ function createCinema({T,hero,rival,assemble,camera,scene,renderer}){
   }
   function rig(actor){
     const {root,body,legs}=actor
-    const arms=legs.length?[-1,1].map(s=>{
+    const arms=actor.arms||(legs.length?[-1,1].map(s=>{
       const x=s*.304
       const upper=attach(body,'upper'+s+'_'+actor.id,x,1.39)
       const lower=attach(upper,'lower'+s+'_'+actor.id,x,1.125)
@@ -21,7 +21,7 @@ function createCinema({T,hero,rival,assemble,camera,scene,renderer}){
       lower.position.y=-.265
       grip.position.y=-.359
       return {upper,lower,grip}
-    }):[]
+    }):[])
     const fan=new T.Group(),hold=actor===hero?1:0
     fan.visible=false
     fan.scale.setScalar(1.17)
@@ -44,7 +44,7 @@ function createCinema({T,hero,rival,assemble,camera,scene,renderer}){
     }
     function arm(index,lift,bend,spread){
       const {upper,lower,grip}=arms[index]
-      upper.rotation.set(-lift,0,spread,'ZXY')
+      upper.rotation.set(-lift,0,spread+(arms[index].roll||0),'ZXY')
       lower.rotation.x=-bend
       grip.rotation.set(lift+bend,-(actor===hero?1:-1)*.92,-spread,'XYZ')
     }

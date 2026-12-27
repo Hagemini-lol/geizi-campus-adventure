@@ -121,7 +121,7 @@ func build(room:Node2D) -> Dictionary:
 		var school:=preload("res://school_3d.gd").new()
 		if hall:school.hall_plan(room)
 		else:school.room_plan(room)
-		return {"style":style,"width":width,"depth":depth,"parts":school.parts}
+		return {"style":style,"width":width,"depth":depth,"parts":school.parts,"books":school.books}
 	var dark:=style in ["seal","ritual"]
 	var stone:=style in ["lab","corridor","print","cafeteria"]
 	var floor_color:="344053" if dark else ("b2c3be" if stone else "c29462")

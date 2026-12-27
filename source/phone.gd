@@ -21,7 +21,7 @@ var editor_target:=""
 var editor_offset:=0
 const WARNING:="从世界之外，我们获得修改世界的力量，少年，你确定要这样做么？"
 const GROUPS:={"wechat":"我也要玩瓦洛兰特","qq":"唠嗑组"}
-const LABELS:={"hp":"生命上限","hp_current":"当前生命","mp":"魔力上限","mp_current":"当前魔力","energy":"精力上限","energy_current":"当前精力","san":"SAN上限","san_current":"当前SAN","attack":"攻击力","defense":"防御","magic_resistance":"魔法抗性","penetration":"穿透","physical_reduction":"物理减伤","magic_reduction":"魔法减伤","level":"等级","experience":"经验","SAN":"剧情理智百分比","RP_H":"凡人路线点","RP_W":"魔女路线点","RP_D":"世家路线点","GOU_UNDERSTAND":"对勾尬的理解","BETRAY_COUNT":"背弃次数","STATE":"守印阶段","rune_mistakes":"符文失误次数"}
+const LABELS:={"hp":"生命上限","hp_current":"当前生命","initial_ap":"初始AP","energy":"精力上限","energy_current":"当前精力","san":"SAN上限","san_current":"当前SAN","attack":"攻击力","defense":"防御","magic_resistance":"魔法抗性","penetration":"穿透","physical_reduction":"物理减伤","magic_reduction":"魔法减伤","level":"等级","experience":"经验","SAN":"剧情理智百分比","RP_H":"凡人路线点","RP_W":"魔女路线点","RP_D":"世家路线点","GOU_UNDERSTAND":"对勾尬的理解","BETRAY_COUNT":"背弃次数","STATE":"守印阶段","rune_mistakes":"符文失误次数"}
 
 func art(id: String) -> Texture2D:
 	var image:=Image.load_from_file(game.package_root.path_join("资源/手机UI/v1.5/"+id+".png"))
@@ -179,7 +179,7 @@ func editor(scope: String, target: String="", offset: int=0) -> void:
 	editor_target=target;editor_offset=offset
 	clear("修改器 · "+{"hero":"主角","money":"金钱","affinity":"好感度","item":"物资","campaign":"剧情","monster":"怪物"}.get(scope,scope),"editor/"+scope)
 	if scope=="hero":
-		for field: String in game.world_editor.HERO_FIELDS+["hp_current","mp_current","energy_current","san_current","level","experience"]:
+		for field: String in game.world_editor.HERO_FIELDS+["hp_current","energy_current","san_current","level","experience"]:
 			var limits: Vector2=Vector2(0,60) if field=="level" else Vector2(0,int(game.combat_rules.hero[field.trim_suffix("_current")])) if field.ends_with("_current") else game.world_editor.bounds(field)
 			numeric(scope,"",field,LABELS.get(field,field),float(game.combat_rules.hero.get(field,0)),limits)
 	elif scope=="money":numeric(scope,"","money","持有g",game.economy.money,Vector2(0,1000000000))

@@ -113,7 +113,7 @@ func _ready() -> void:
 	attributes.add_theme_constant_override("h_separation",24)
 	attributes.add_theme_constant_override("v_separation",6)
 	details.add_child(attributes)
-	for entry: Array in [["HP  —","e36b6b"],["MP  —","629edb"],["精力  —","e0c564"],["SAN  —","78bd82"]]:
+	for entry: Array in [["HP  —","e36b6b"],["初始AP  —","629edb"],["精力  —","e0c564"],["SAN  —","78bd82"]]:
 		var attribute: Label=game.label(entry[0],20)
 		attribute.modulate=Color(entry[1])
 		attributes.add_child(attribute)
@@ -239,9 +239,10 @@ func open_menu() -> void:
 
 func refresh_status() -> void:
 	var hero: Dictionary=game.combat_rules.hero
-	for pair: Array in [["HP","hp"],["MP","mp"],["精力","energy"],["SAN","san"]]:
+	for pair: Array in [["HP","hp"],["精力","energy"],["SAN","san"]]:
 		var stat: String=pair[1]
 		attribute_labels[pair[0]].text="%s %d/%d" % [pair[0],hero[stat+"_current"],hero[stat]]
+	attribute_labels["初始AP"].text="初始AP  %d"%hero.initial_ap
 	status_label.text="等级 %d    攻击 %d    防御 %d\n法术抗性 %d    攻击穿透 %d" % [hero["level"],hero["attack"],hero["defense"],hero["magic_resistance"],hero["penetration"]]
 	status_label.text+="\n经验 %d%s" % [hero["experience"],"（已满级）" if int(hero["level"])>=game.combat_rules.maximum_level() else " / "+str(game.combat_rules.experience_required(int(hero["level"])))]
 	status_label.text+="\n"+game.play_clock.display()
@@ -355,7 +356,7 @@ func refresh_progression() -> void:
 			button.pressed.connect(func():progression_feedback(game.purchase_equipment(id,service_actor)))
 	if game.economy.quantity("basic_magic_book")>0:equipment_rows.add_child(game.label("基础魔法书 · 已习得四系低级法术",18))
 	if hero.get("equipment",{}).is_empty():equipment_rows.add_child(game.label("暂无装备。按主线任务继续探索。",19))
-	var explanation: Label=game.label("向费眼学习法术和辅助技能；向牢硕学习战斗专精。\n中级 / 高级 / 超级法术分别在 5 / 15 / 35 级开放。\n双倍施法：先支付双倍 MP，承受一回合敌方行动，下回合释放双倍伤害。",17)
+	var explanation: Label=game.label("向费眼学习法术和辅助技能；向牢硕学习战斗专精。\n中级 / 高级 / 超级法术分别在 5 / 15 / 35 级开放。\n初始 AP 每十五级增加一点，最多六点。",17)
 	explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;skill_rows.add_child(explanation)
 	if service_archive:skill_rows.add_child(game.label("整理遗留训练记录，自行练习。学习费用用于誊印教材和训练耗材，原等级和费用条件保持。",17))
 	for id: String in rules.data.get("skills",{}):
@@ -367,7 +368,7 @@ func refresh_progression() -> void:
 		var description: String=skill.get("description","")
 		if skill["kind"]=="magic":
 			var tier: Dictionary=rules.data["magic_tiers"][skill["tier"]]
-			description="MP %d · 攻击倍率 ×%s" % [rules.spell_cost(skill["tier"]),str(tier["multiplier"])]
+			description="行动卡 · 攻击倍率 ×%s" % str(tier["multiplier"])
 		var caption: Label=game.label(skill["name"]+" · "+description,18);caption.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		caption.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(caption)
 		var button:=Button.new();button.custom_minimum_size=Vector2(140,40);row.add_child(button)

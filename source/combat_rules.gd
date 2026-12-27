@@ -34,6 +34,8 @@ func hero_stats(level: int, equipment: Dictionary={}) -> Dictionary:
 	level=clampi(level,0,maximum_level())
 	var result: Dictionary={"level":level,"physical_reduction":0.0,"magic_reduction":0.0}
 	for key: String in data["hero"]["stats"]:result[key]=growth(data["hero"]["stats"][key],level)
+	result.erase("mp")
+	result.initial_ap=int(result.get("initial_ap",3))+mini(3,level/15)
 	for slot: String in equipment:
 		var item: Dictionary=data.get("equipment",{}).get(equipment[slot],{})
 		if item.get("slot","")!=slot:continue
@@ -44,18 +46,18 @@ func reset_hero() -> void:
 	hero=hero_stats(int(data["hero"].get("initial_level",0)))
 	hero["experience"]=0
 	hero["equipment"]={};hero["skills"]=[]
-	for key: String in ["hp","mp","energy","san"]:hero[key+"_current"]=hero[key]
+	for key: String in ["hp","energy","san"]:hero[key+"_current"]=hero[key]
 
 func set_hero_level(level: int, refill: bool=false) -> void:
 	var updated:=hero_stats(level,hero.get("equipment",{}))
 	updated["equipment"]=hero.get("equipment",{}).duplicate(true)
 	updated["skills"]=hero.get("skills",[]).duplicate()
 	updated["experience"]=int(hero.get("experience",0))
-	for key: String in ["hp","mp","energy","san"]:updated[key+"_current"]=updated[key] if refill else mini(int(hero.get(key+"_current",updated[key])),int(updated[key]))
+	for key: String in ["hp","energy","san"]:updated[key+"_current"]=updated[key] if refill else mini(int(hero.get(key+"_current",updated[key])),int(updated[key]))
 	hero=updated
 
 func refill_hero() -> void:
-	for key: String in ["hp","mp","energy","san"]:hero[key+"_current"]=hero[key]
+	for key: String in ["hp","energy","san"]:hero[key+"_current"]=hero[key]
 
 func experience_required(level: int) -> int:
 	var spec: Dictionary=data.get("experience",{"required_base":100,"required_exponent":1.5})
@@ -73,7 +75,7 @@ func grant_kill_experience(enemy_max_hp: int) -> Dictionary:
 		var previous:=hero.duplicate()
 		set_hero_level(level+1)
 		hero["experience"]=remaining
-		for key: String in ["hp","mp","energy","san"]:hero[key+"_current"]=mini(int(hero[key]),int(previous[key+"_current"])+int(hero[key])-int(previous[key]))
+		for key: String in ["hp","energy","san"]:hero[key+"_current"]=mini(int(hero[key]),int(previous[key+"_current"])+int(hero[key])-int(previous[key]))
 	return {"gained":gained,"levels":int(hero["level"])-before,"level":hero["level"],"experience":hero["experience"]}
 
 func monster_stats(id: String, level: int) -> Dictionary:
@@ -109,13 +111,13 @@ func restore(snapshot: Dictionary) -> void:
 	hero["skills"]=saved.get("skills",[]).duplicate()
 	set_hero_level(int(saved.get("level",0)),true)
 	hero["experience"]=int(saved.get("experience",0))
-	for key: String in ["hp","mp","energy","san"]:hero[key+"_current"]=clampi(int(saved.get(key+"_current",hero[key])),0,int(hero[key]))
+	for key: String in ["hp","energy","san"]:hero[key+"_current"]=clampi(int(saved.get(key+"_current",hero[key])),0,int(hero[key]))
 
 func valid_snapshot(value: Variant) -> bool:
 	if not value is Dictionary:return false
 	if not value.get("hero") is Dictionary:return false
 	var saved: Dictionary=value["hero"]
-	for key: String in ["level","hp_current","mp_current","energy_current","san_current"]:
+	for key: String in ["level","hp_current","energy_current","san_current"]:
 		var number: Variant=saved.get(key)
 		if not (number is int or number is float) or not is_finite(float(number)) or float(number)!=floor(float(number)):return false
 	if int(saved["level"])<0 or int(saved["level"])>maximum_level():return false
@@ -131,9 +133,8 @@ func valid_snapshot(value: Variant) -> bool:
 		if learned_ids.has(id):return false
 		learned_ids[id]=true
 	var stats:=hero_stats(int(saved["level"]),saved.get("equipment",{}))
-	for key: String in ["hp","mp","energy","san"]:
-		# Earlier builds used MP exponent 2; load and clamp those saves on restore.
-		var ceiling: int=maxi(int(stats[key]),100+20*int(saved["level"])*int(saved["level"])) if key=="mp" else int(stats[key])
+	for key: String in ["hp","energy","san"]:
+		var ceiling:=int(stats[key])
 		if int(saved[key+"_current"])<0 or int(saved[key+"_current"])>ceiling:return false
 	return true
 

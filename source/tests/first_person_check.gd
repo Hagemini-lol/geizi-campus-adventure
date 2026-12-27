@@ -24,7 +24,7 @@ func go()->void:
 				var names:Array=expected[row.floor-1] if row.floor<=4 else []
 				for room:Dictionary in row.rooms:
 					if room.index<names.size():assert(not room.office and room.name==names[room.index])
-					else:assert(room.office and room.name.ends_with("办公室"))
+					else:assert(room.office and (room.wc or room.name.ends_with("办公室")))
 			assert(building.floors[0].rooms[4].name=="教导主任办公室")
 		for index in range(building.floors.size()):
 			var row:Dictionary=building.floors[index]

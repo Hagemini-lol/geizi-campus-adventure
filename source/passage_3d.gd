@@ -1,73 +1,74 @@
 extends RefCounted
-# A crossing keeps an eye-space trajectory while the active collision and quest zone changes.
+# Indoor movement uses the same XZ metres as the floor mesh. The two ramps meet at z=-.2.
 var pending:Dictionary={}
-var elapsed:=0.
-var duration:=0.
-var start:=Vector3.ZERO
-var via:=Vector3.ZERO
-var mid:=Vector3.ZERO
-var target:=Vector3.ZERO
-var yaw:=0.
-var turn:=0.
-var stair:=false
 var locked:=false
-var axis:=0
+var active:=false
+var shaft:=0.
+var sign_y:=1
+var point:=Vector3.ZERO
+var source_level:=0
+var building:=""
 
 func remember(host:Node3D,item:Dictionary)->void:
-	if item.action not in ["entrance","outside","room","corridor","up","down_right","down_left"]:return
-	var space:Transform3D=host.exterior.world.transform
-	pending={"door":item,"from":host.view.position,"yaw":host.eyes.yaw,"space":space,"inside":host.indoors.visible}
-	if item.action=="entrance":pending.world=host.hero.position
+	if item.action in ["entrance","room","outside","corridor"]:
+		pending={"arrival":host.floor_view.point(host.game.player.position/24),"inside":host.indoors.visible,"yaw":host.eyes.yaw,"space":host.exterior.world.transform}
 
 func begin(host:Node3D)->void:
+	if pending.has("landing"):
+		pending.clear()
+		return
+	active=false
 	if pending.is_empty():return
-	var e:Dictionary=pending.door
-	var scene:Dictionary=host.game.interior_state
-	var inside:bool=host.indoors.visible
-	yaw=pending.yaw
-	turn=0
-	var finish:Vector3=host.hero.position+Vector3.UP*1.58
-	start=pending.from
-	stair=e.has("shaft")
-	if inside!=pending.inside:
+	if pending.inside!=host.indoors.visible:
 		var map:Transform3D=host.exterior.world.transform*pending.space.affine_inverse()
-		start=map*start
-		yaw+=map.basis.get_euler().y
-		if start.distance_to(finish)>8:
-			# Rooms without a shared public corridor use their local threshold.
-			yaw=PI/2 if inside else PI
-			start=finish+Vector3(sin(yaw),0,cos(yaw))*1.32
-	if stair:
-		var sign:float=1.0 if e.action=="up" else -1.0
-		start.y-=sign*3.65
-		via=Vector3(e.shaft-sign*1.04,finish.y-sign*1.825,-.94)
-		mid=Vector3(e.shaft+sign*1.04,via.y,-.94)
-		yaw=0.
-		turn=-sign*PI
-	elif start.distance_to(finish)>6:
-		start=finish+Vector3(0,0,1.4)
-	host.eyes.yaw=yaw
-	elapsed=0
-	target=finish
-	duration=1.93 if stair else clampf(start.distance_to(target)/5.3,.065,.42)
-	locked=true
+		host.eyes.yaw=pending.yaw+map.basis.get_euler().y
 	pending.clear()
-
-func sample(host:Node3D,dt:float)->void:
-	if not locked:return
-	elapsed+=dt
-	var t:=clampf(elapsed/duration,0,1)
-	var cam:Camera3D=host.view
-	if stair:
-		var k:=smoothstep(.325,.64,t)
-		cam.position=start.lerp(via,minf(1,t/.39)) if t<.39 else (via.lerp(mid,(t-.39)/.22) if t<.61 else mid.lerp(target,(t-.61)/.39))
-		cam.position.y+=.017*sin(t*PI*44)
-		host.eyes.yaw=yaw+turn*k
-		cam.rotation=Vector3(-.08-.16*sin(t*PI),host.eyes.yaw,0)
-	else:
-		cam.position=start.lerp(target,t)
-	if t>=1:locked=false
 
 func stop()->void:
 	pending.clear()
-	locked=false
+	active=false
+
+func walk(game:Node2D,dir:Vector2,dt:float,sprint:bool)->bool:
+	if game.interior_state.get("kind","")!="corridor":return false
+	var room:Node2D=game.terrain.current_scene
+	if not room.building.has("shafts"):return false
+	var pos:Vector2=game.player.position/24
+	if not active:
+		if dir.y>=0 or pos.y>3.42:return false
+		for x:float in room.building.shafts:
+			var dx:=pos.x-x
+			if absf(dx)<.41 or absf(dx)>1.77:continue
+			sign_y=1 if dx<0 else -1
+			source_level=game.interior_state.floor
+			if source_level+sign_y<1 or source_level+sign_y>room.building.floors.size():return false
+			shaft=x
+			building=game.interior_state.building
+			active=true
+			point=Vector3(pos.x,0,pos.y)
+			game.player.path.clear()
+			break
+	if not active:return false
+	if dir.is_zero_approx():return true
+	var step:=dir*dt*(4.1 if sprint else 2.45)
+	var x:=clampf(point.x-shaft+step.x,-1.77,1.77)
+	var z:=clampf(point.z+step.y,-1.54,3.5)
+	# Sweep against the centre rail, including diagonal sprint steps.
+	var side:=signf(point.x-shaft)
+	if point.z>-.54 and side*x<.41:x=side*.41
+	if absf(x)<.41 or absf(point.x-shaft)<.41:z=minf(-.54,z)
+	var ascent:=clampf((3.-z)/3.19,0.,1.)
+	var same:=signf(x)==-sign_y
+	var h:=sign_y*1.825*(ascent if same else 2.-ascent)
+	point=Vector3(shaft+x,h,z)
+	game.player.velocity=Vector2.ZERO
+	if not same and absf(x)>.12 and z<-.4 and not game.transition_busy:
+		# Exchange floors on the shared landing. Both coordinate frames describe the same step.
+		source_level+=sign_y
+		point.y-=sign_y*3.65
+		sign_y=-sign_y
+		pending={"landing":true}
+		game.change_interior({"building":building,"floor":source_level,"kind":"corridor"},Vector2(shaft-sign_y,3.43)*24)
+	elif z>=3.42 and dir.y>0:
+		active=false
+		game.player.position=Vector2(point.x,3.43)*24
+	return true

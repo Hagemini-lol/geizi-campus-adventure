@@ -2,10 +2,10 @@ from pathlib import Path
 import hashlib, json, os, shutil, subprocess, sys, zipfile
 
 game=Path(__file__).resolve().parents[1]
-tools=game/'android_tools'
+tools=Path(os.getenv('CAMPUS_ANDROID_TOOLS',game/'android_tools'))
 java=next((tools/'jdk').glob('*/bin/java.exe')).parent.parent
 env=os.environ.copy();env['JAVA_HOME']=str(java)
-temporary=game/'android_tools/temp';temporary.mkdir(exist_ok=True)
+temporary=game/'android_tools/temp';temporary.mkdir(parents=True,exist_ok=True)
 env['TEMP']=str(temporary);env['TMP']=str(temporary)
 signing=tools/'signing'
 credentials=signing/'credentials.json'
@@ -15,13 +15,20 @@ secret=json.loads(credentials.read_text(encoding='utf-8'))
 env['GODOT_ANDROID_KEYSTORE_RELEASE_PATH']=str(key)
 env['GODOT_ANDROID_KEYSTORE_RELEASE_USER']=secret['alias']
 env['GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD']=secret['password']
-engine=game.parent/'Godot_v4.7.2-stable_win64_console.exe'
+engine=Path(os.getenv('CAMPUS_ENGINE',game.parent/'Godot_v4.7.2-stable_win64_console.exe'))
 apk=game/'gei子的冒险.apk'
-if '--verify-only' not in sys.argv:
+if '--verify-only' not in sys.argv and '--sign-only' not in sys.argv:
     with (game/'runtime/android_export.log').open('w',encoding='utf-8') as log:
         result=subprocess.run([str(engine),'--headless','--path',str(game/'android_source'),'--export-release','Android',str(apk)],env=env,stdout=log,stderr=subprocess.STDOUT)
     assert result.returncode==0 and apk.is_file(),'Android export failed; inspect runtime/android_export.log'
 assert apk.is_file(),'APK missing'
+if '--verify-only' not in sys.argv:
+    import uuid
+    candidate=temporary/(uuid.uuid4().hex+'.apk')
+    subprocess.run([str(java/'bin/java.exe'),'-Djava.io.tmpdir='+str(temporary),'-jar',str(tools/'sdk/build-tools/35.0.1/lib/apksigner.jar'),
+        'sign','--v4-signing-enabled','false','--ks',str(key),'--ks-key-alias',secret['alias'],'--ks-pass','env:GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD',
+        '--out',str(candidate),str(apk)],env=env,check=True)
+    candidate.replace(apk)
 verify=subprocess.run([str(java/'bin/java.exe'),'-jar',str(tools/'sdk/build-tools/35.0.1/lib/apksigner.jar'),'verify','--verbose','--print-certs',str(apk)],capture_output=True,text=True,env=env)
 (game/'runtime/android_signature.txt').write_text(verify.stdout+verify.stderr,encoding='utf-8')
 assert verify.returncode==0,'APK signature validation failed'
@@ -38,12 +45,15 @@ metadata=subprocess.run([str(tools/'sdk/build-tools/35.0.1/aapt.exe'),'dump','ba
 ascii_apk.unlink()
 assert metadata.returncode==0,metadata.stderr
 assert "package: name='org.campus.gei.adventure'" in metadata.stdout,'Update package identity changed'
-assert "versionCode='16'" in metadata.stdout and "versionName='1.9.1'" in metadata.stdout
+assert "versionCode='17'" in metadata.stdout and "versionName='2.0.0'" in metadata.stdout
 (game/'runtime/android_manifest.txt').write_text(metadata.stdout,encoding='utf-8')
 manifest=json.loads((game/'素材打包清单.json').read_text(encoding='utf-8-sig'))
 with zipfile.ZipFile(apk) as archive:
     assert archive.testzip() is None
     names=archive.namelist()
+    for path in [game/'卡牌战斗/world/campus-model.js',*(game/'资源/校园光照').glob('*.png')]:
+        assert archive.read('assets/package/'+path.relative_to(game).as_posix())==path.read_bytes()
+    assert not any('/model/local/' in n or n.endswith(('.pmx','.vmd','.rig','.exe')) for n in names)
     for item in manifest['files']:
         prefix='assets/package/'+item['file']
         assert hashlib.sha256(archive.read(prefix)).hexdigest()==item['sha256'],prefix

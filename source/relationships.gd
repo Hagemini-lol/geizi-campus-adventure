@@ -45,7 +45,7 @@ func massacre() -> bool:
 func journal() -> String:
 	var text:="人际关系与生存\n"+("屠杀线：幸存者不再把你当作保护者。" if massacre() else "角色死亡永久记录在当前存档；切磋不致死，击杀不会给予刷级奖励。")+"\n死亡 %d 人\n" % dead.size()
 	for id: String in COMPANIONS+ADULTS+["gou_ga"]:
-		text+="\n%s：%s · 好感 %d" % [game.npc_catalog.characters.get(id,{}).get("display_name",id),"生还" if alive(id) else "已死亡",bond(id)]
+		text+="\n%s：%s" % [game.npc_catalog.characters.get(id,{}).get("display_name",id),"生还" if alive(id) else "已死亡"]
 	for row: Dictionary in grievances:text+="\n"+str(row["text"])
 	text+="\n\n负好感：-1至-24冷淡，-25至-59尖刻，≤-60可能主动拦截。自由活动时先警告2.5秒，离开可避战；屠杀线中低信任幸存者也会拦截。每人每天一次，战后至少45秒安全期；坐着上课、休养和剧情期间不会主动出手。击退不自动击杀，不给经验或物资。\n屠杀线仍由实际死亡记录决定；单纯关系差不会凭空产生死亡。"
 	text+="\n\n攻略：同学好感60开放恋爱话题，85可认真表白；可以拒绝或保持朋友。工作人员保持师生/工作边界。已建立的关系会回应失信与伤害。\n勾尬只能通过五段关键剧情获得好感，80开放恋爱话题，90及其他真相条件达标可救赎；恋爱不是救人的交换条件。"
@@ -308,7 +308,12 @@ func kick(record: Dictionary) -> void:
 		var previous:=old
 		for at: Vector2 in route:
 			if at.distance_to(old)>22:break
-			tween.tween_property(sprite,"position",at,maxf(.025,previous.distance_to(at)/90));previous=at
+			tween.tween_method(func(p:Vector2):
+				if is_instance_valid(sprite) and nav.segment_clear(record.at,p):
+					record.at=p
+					sprite.position=p
+			,previous,at,maxf(.025,previous.distance_to(at)/90))
+			previous=at
 		if tween.get_total_elapsed_time()==0:tween.tween_interval(.05)
 		await tween.finished
 		record["at"]=sprite.position;record["path"]=PackedVector2Array();record["wait"]=1.5

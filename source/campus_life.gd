@@ -4,7 +4,7 @@ extends RefCounted
 var game: Node2D
 var print_room:=2
 var rooms:=preload("res://campus_rooms.gd").new()
-const STAFF={"cook_hu":"胡师傅","clerk_qiu":"邱姐","worker_hou":"侯师傅","warden_chen":"陈阿姨","warden_zhou":"周叔","print_luo":"罗老师","sports_du":"杜老师","history_tian":"田老师","chemistry_he":"何老师","math_feng":"冯老师","chinese_xu":"许老师"}
+const STAFF={"cook_hu":"胡师傅","clerk_qiu":"邱姐","worker_hou":"侯师傅","warden_chen":"陈阿姨","warden_zhou":"周叔","print_luo":"罗老师","sports_du":"杜老师","history_tian":"马小","chemistry_he":"大鹅","math_feng":"kb","chinese_xu":"萱子"}
 const LAYOUTS={
 	"cafeteria":{"floor":[60,270,1420,680],"boxes":[[435,175,625,130],[315,375,210,145],[665,375,210,145],[1010,375,210,145],[295,570,215,145],[660,570,215,145],[1020,570,220,145],[100,550,80,185]]},
 	"dorm":{"floor":[60,80,1420,870],"boxes":[[315,166,165,312],[582,166,165,312],[846,166,166,312],[235,665,198,180],[635,665,200,180],[1080,665,200,180],[160,90,95,270],[1340,440,100,270],[1070,80,18,340],[1080,350,115,35],[1280,350,190,35],[1100,90,80,120],[1340,90,100,140]]},
@@ -25,6 +25,10 @@ func configure(owner_game: Node2D) -> void:
 			entry={"source":"res://assets/characters/staff_v15/"+id+".png","height_px":104,"source_regions":{}}
 			for d: int in range(4):entry["source_regions"][["front","back","left","right"][d]]=[128*d,0,128,160]
 		entry["id"]=id;entry["display_name"]=STAFF[id];game.npc_catalog.characters[id]=entry
+	for pair:Array in [["homeroom_teacher","老敏子","化学 · 班主任"],["english_teacher","老美子","英语"],["history_tian","马小","物理"],["chinese_xu","萱子","语文"],["math_feng","kb","数学"],["chemistry_he","大鹅","生物"]]:
+		var teacher:Dictionary=game.npc_catalog.characters[pair[0]]
+		teacher.display_name=pair[1]
+		teacher.subject=pair[2]
 	install_interiors()
 	rooms.configure(game)
 
@@ -58,14 +62,17 @@ func chance(id: String, threshold: int) -> bool:
 	return absi((id+"/"+str(game.economy.day_serial)+"/"+str(game.day_clock.current_period)).hash())%100<threshold
 
 func teacher_for(building: String, period: int) -> String:
-	return ({"B12":["history_tian","chemistry_he"],"B05":["math_feng","chinese_xu"]}.get(building,["homeroom_teacher","english_teacher"]))[0 if period==1 else 1]
+	var teams:=[["homeroom_teacher","english_teacher"],["history_tian","chemistry_he"],["math_feng","chinese_xu"]]
+	var offset:=maxi(0,["B01","B12","B05"].find(building))
+	return teams[(offset+game.economy.day_serial)%3][0 if period==1 else 1]
 
 func location(id: String) -> String:
 	var p: int=game.day_clock.current_period
 	var printing: String="B15:1:"+str(print_room)
+	if p in [1,2]:
+		for school:String in ["B01","B12","B05"]:
+			if teacher_for(school,p)==id:return school+":3:0"
 	if id in ["history_tian","chemistry_he","math_feng","chinese_xu"]:
-		var school: String="B12" if id in ["history_tian","chemistry_he"] else "B05"
-		if p in [1,2] and teacher_for(school,p)==id:return school+":3:0"
 		if p in [1,5,2]:return printing if chance(id,40) else "B15:2:0"
 		return ""
 	match id:
@@ -77,7 +84,6 @@ func location(id: String) -> String:
 		"print_luo":return printing if p in [1,5,2] else ""
 		"sports_du":return "B03:1:0" if p in [1,2,3] else "B07:1:0" if p==5 else ""
 		"homeroom_teacher","english_teacher":
-			if p==(1 if id=="homeroom_teacher" else 2):return "B01:3:0"
 			if p in [1,2]:return printing if chance(id,40) else "B15:2:0"
 			if p==5:return "B07:1:0" if chance(id,55) else printing
 	return ""

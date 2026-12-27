@@ -207,14 +207,14 @@
     {
       "id": "concentration_candy",
       "name": "回路糖",
-      "description": "恢复60点及MP上限8%的MP；战斗使用占一回合",
+      "description": "恢复60点及精力上限8%的精力",
       "buy_price": 20,
       "sell_price": 10,
       "restore": {
-        "mp": 60
+        "energy": 60
       },
       "restore_ratio": {
-        "mp": 0.08
+        "energy": 0.08
       }
     },
     {

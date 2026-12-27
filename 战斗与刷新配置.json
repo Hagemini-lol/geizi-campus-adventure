@@ -10,11 +10,7 @@
         "growth": 120,
         "exponent": 1.2
       },
-      "mp": {
-        "base": 100,
-        "growth": 20,
-        "exponent": 1.5
-      },
+      "initial_ap": { "base": 3 },
       "energy": {
         "base": 200,
         "growth": 100,
@@ -535,7 +531,7 @@
       "id": "rest",
       "category": "items",
       "label": "休整",
-      "description": "恢复至少20或上限5%的MP；精力只按回合自然恢复，敌方仍会行动",
+      "description": "调整呼吸，准备下回合的行动",
       "mp_restore": 20
     },
     {
@@ -781,7 +777,7 @@
       "teacher": "fei_yan",
       "level": 1,
       "price": 30,
-      "description": "消耗 20+5×等级 MP，连续两次敌方攻击减伤 50%，冷却 3 回合"
+      "description": "解锁格挡行动牌，减免来袭伤害"
     },
     "focus": {
       "name": "专注施法",
@@ -798,7 +794,7 @@
       "teacher": "fei_yan",
       "level": 1,
       "price": 30,
-      "description": "集中注意力引导回路，消耗8%精力，回复至少一次低级施法的MP；本次减伤50%，冷却3回合",
+      "description": "解锁光系行动牌",
       "energy_ratio": 0.08
     },
     "steady_guard": {
@@ -852,7 +848,7 @@
       "level": 1,
       "price": 0,
       "cooldown": 3,
-      "description": "短距离爆发换位，消耗18%精力，必定避开本次攻击与附加干扰，冷却3回合；不回复MP",
+      "description": "短距离爆发换位，消耗18%精力，必定避开本次攻击与附加干扰，冷却3回合",
       "chapter_reward": true,
       "energy_ratio": 0.18
     },

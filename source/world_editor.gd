@@ -7,10 +7,11 @@ var used:=false
 var hero: Dictionary={}
 var monsters: Dictionary={}
 var validation: Dictionary={}
-const HERO_FIELDS: Array[String]=["hp","mp","energy","san","attack","defense","magic_resistance","penetration","physical_reduction","magic_reduction"]
+const HERO_FIELDS: Array[String]=["hp","initial_ap","energy","san","attack","defense","magic_resistance","penetration","physical_reduction","magic_reduction"]
 const MONSTER_FIELDS: Array[String]=["hp","attack","defense","magic_resistance","penetration","physical_reduction","magic_reduction"]
 
 func bounds(field: String) -> Vector2:
+	if field=="initial_ap":return Vector2(1,12)
 	if field.ends_with("reduction"):return Vector2(0,1)
 	return Vector2(1 if field=="hp" else 0,1000000000)
 
@@ -31,7 +32,7 @@ func edit(scope: String, id: String, field: String, amount: float) -> bool:
 				game.combat_rules.set_hero_level(int(game.combat_rules.hero["level"]))
 			elif field=="level":game.combat_rules.set_hero_level(clampi(n,0,60))
 			elif field=="experience":game.combat_rules.hero[field]=clampi(n,0,1000000000)
-			elif field in ["hp_current","mp_current","energy_current","san_current"]:game.combat_rules.hero[field]=clampi(n,0,int(game.combat_rules.hero[field.trim_suffix("_current")]))
+			elif field in ["hp_current","energy_current","san_current"]:game.combat_rules.hero[field]=clampi(n,0,int(game.combat_rules.hero[field.trim_suffix("_current")]))
 			else:return false
 			if field in ["san","san_current"]:game.campaign.flags["SAN"]=clampi(roundi(float(game.combat_rules.hero["san_current"])*100/maxi(1,int(game.combat_rules.hero["san"]))),0,100)
 		"money":game.economy.money=clampi(n,0,1000000000)
@@ -65,6 +66,7 @@ func valid(value: Variant) -> bool:
 		for entry: Variant in entries:
 			if not entry is Dictionary:return false
 			for field: Variant in entry:
+				if scope=="hero" and field=="mp":continue
 				if not field in (HERO_FIELDS if scope=="hero" else MONSTER_FIELDS):return false
 				var n: Variant=entry[field];var limits:=bounds(field)
 				if not (n is float or n is int) or not is_finite(float(n)) or float(n)<limits.x or float(n)>limits.y:return false
@@ -74,4 +76,4 @@ func valid(value: Variant) -> bool:
 	return true
 
 func restore(value: Dictionary) -> void:
-	unlocked=value.get("unlocked",false);used=value.get("used",false);hero=value.get("hero",{}).duplicate();monsters=value.get("monsters",{}).duplicate(true)
+	unlocked=value.get("unlocked",false);used=value.get("used",false);hero=value.get("hero",{}).duplicate();hero.erase("mp");monsters=value.get("monsters",{}).duplicate(true)

@@ -18,10 +18,28 @@ func configure(dimensions: Vector2, polygon: PackedVector2Array, boxes: Array[Re
 	astar.offset=Vector2.ONE*cell_size*.5
 	astar.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
 	astar.update()
-	for y: int in range(astar.region.size.y):
-		for x: int in range(astar.region.size.x):
-			var cell:=Vector2i(x,y)
-			astar.set_point_solid(cell,not walkable(astar.get_point_position(cell)))
+	# Rasterise the boundary once per shape, then stamp expanded furniture rectangles.
+	var key:=[dimensions,polygon,step]
+	if not boundaries.has(key):
+		var cells:=PackedVector2Array()
+		var saved:=obstacles
+		obstacles=[]
+		for y in range(astar.region.size.y):
+			for x in range(astar.region.size.x):
+				var cell:=Vector2i(x,y)
+				if not walkable(astar.get_point_position(cell)):cells.append(cell)
+		obstacles=saved
+		boundaries[key]=cells
+	astar.fill_solid_region(astar.region,false)
+	for cell:Vector2 in boundaries[key]:astar.set_point_solid(Vector2i(cell))
+	for box in obstacles:
+		var r:=box.grow(CLEARANCE)
+		var lo:=Vector2i(((r.position-astar.offset)/step).ceil())
+		var hi:=Vector2i(((r.end-astar.offset)/step).ceil())
+		var bounds:=Rect2i(lo,hi-lo).intersection(astar.region)
+		if bounds.has_area():astar.fill_solid_region(bounds)
+
+static var boundaries:Dictionary={}
 
 func region_at(at: Vector2) -> int:
 	return 0 if Rect2(Vector2.ZERO,extent).has_point(at) else -1

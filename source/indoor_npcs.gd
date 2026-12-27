@@ -47,7 +47,7 @@ func setup(owner_scene: Node2D, owner_game: Node2D, image: Image) -> void:
 	if ten_class and game.day_clock.current_period in [1,2]:
 		lesson_active=true
 		var named_index:=0
-		for seat: int in range(32):
+		for seat: int in range(40 if scene.building.has("shafts") else 32):
 			if seat==scene.HERO_SEAT_INDEX:continue
 			var named: bool=named_index<named_ids.size()
 			var id: String=named_ids[named_index] if named else game.npc_catalog.ORDINARY_IDS[(seed_value+seat)%6]
@@ -62,7 +62,7 @@ func setup(owner_scene: Node2D, owner_game: Node2D, image: Image) -> void:
 		var teacher_id: String=game.campus_life.teacher_for(scene.state["building"],game.day_clock.current_period)
 		if game.campus_life.location(teacher_id)!="%s:%s:%s" % [scene.state["building"],scene.state["floor"],scene.state.get("room",-1)]:
 			bake_ordinary(image);return
-		var teacher_at:=valid_point(Vector2(780,295)*.265,Rect2(70,70,280,30))
+		var teacher_at:=valid_point(Vector2(242,scene.dimensions.y-32),Rect2(120,scene.dimensions.y-50,170,36))
 		var teacher:=make_record(identity+"/teacher",teacher_id,game.npc_catalog.characters[teacher_id]["display_name"],teacher_at,0,true)
 		teacher["role"]=teacher_id;teacher["teacher"]=true;records.append(teacher)
 		bake_ordinary(image);return

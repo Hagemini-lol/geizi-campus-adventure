@@ -1,5 +1,6 @@
 # Generated builds and release downloads live in GitHub Releases.
 /runtime/
+/model/
 /android_source/
 /android_tools/
 /releases/

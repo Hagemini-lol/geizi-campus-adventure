@@ -5,7 +5,9 @@ bridge.addEventListener('message', async event => {
   if (event.data === 'captured') return
   const config = event.data
   try {
-    const world=createCampus(document.querySelector('canvas'),config.enemy.model||config.enemy.id)
+    const id=config.enemy.model||config.enemy.id
+    const personal=config.localRig?await localActor(id):null
+    const world=createCampus(document.querySelector('canvas'),id,personal)
     const {x,z}=config.location
     if(config.location.room)await world.enterRoom(config.location)
     else if(x>6&&x<314&&z>10&&z<349&&!world.blocked(x,z,4)) world.rival.p.set(x,.015,z)

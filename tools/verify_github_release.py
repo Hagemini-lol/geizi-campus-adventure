@@ -11,9 +11,9 @@ game = Path(__file__).resolve().parents[1]
 workspace = game.parent
 version = (game / 'VERSION').read_text(encoding='utf-8').strip()
 folder = game / 'releases' / ('v' + version)
-gh = workspace / 'version_tools/gh/bin/gh.exe'
+gh = Path(os.getenv('CAMPUS_GH',workspace / 'version_tools/gh/bin/gh.exe'))
 env = os.environ.copy()
-env['GH_CONFIG_DIR'] = str(workspace / 'version_tools/github_config')
+env.setdefault('GH_CONFIG_DIR',str(workspace / 'version_tools/github_config'))
 repository = 'Hagemini-lol/geizi-campus-adventure'
 
 def api(path):

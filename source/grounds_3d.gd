@@ -1,57 +1,85 @@
 extends RefCounted
 # Use the original district tiles for surface markings, clipping by district polygons.
 var patches:Dictionary={}
-var materials:Dictionary={}
 var pending:Array=[]
+var task:=-1
+var decoding:Dictionary={}
+var decoded:Image
+
+func decode(path:String)->void:
+	var image:=Image.load_from_file(path)
+	if image:image.generate_mipmaps()
+	decoded=image
+
+func shutdown()->void:
+	if task>=0:
+		WorkerThreadPool.wait_for_task_completion(task)
+		task=-1
+	decoded=null
+var lighting:RefCounted
 var parent:Node3D
+var far:Dictionary={}
 var game:Node2D
 
 func setup(world:Node3D,owner_game:Node2D)->void:
 	parent=world
 	game=owner_game
+	for r:Dictionary in game.model.regions:
+		var path:String=game.package_root.path_join("资源/校园光照/low_"+str(r.id)+".png")
+		if FileAccess.file_exists(path):far[r.id]=build(r,Image.load_from_file(path))
 
-func update(at:Vector3)->void:
+func update(at:Vector3,ahead:Vector3)->void:
 	var here:=Vector2(at.x,at.z)
 	for r:Dictionary in game.model.regions:
 		var b:Array=r.world_bounds
 		var gap:=here.distance_to(Vector2(clampf(at.x,b[0],b[0]+b[2]),clampf(at.z,b[1],b[1]+b[3])))
-		if gap>114:
+		if far.has(r.id):far[r.id].visible=not patches.has(r.id)
+		var predicted:=Vector2(ahead.x,ahead.z).distance_to(Vector2(clampf(ahead.x,b[0],b[0]+b[2]),clampf(ahead.z,b[1],b[1]+b[3])))
+		if gap>145:
 			if patches.has(r.id):
 				patches[r.id].queue_free()
 				patches.erase(r.id)
+				if far.has(r.id):far[r.id].show()
 			pending.erase(r)
-		elif gap<94 and not patches.has(r.id) and not pending.has(r):
-			if gap<6:pending.push_front(r)
+		elif minf(gap,predicted)<98 and not patches.has(r.id) and not pending.has(r) and decoding!=r:
+			if minf(gap,predicted)<12:pending.push_front(r)
 			else:pending.append(r)
 
 func pump()->void:
+	if task>=0:
+		if not WorkerThreadPool.is_task_completed(task):return
+		WorkerThreadPool.wait_for_task_completion(task)
+		task=-1
+		if decoded:
+			patches[decoding.id]=build(decoding,decoded)
+			if far.has(decoding.id):far[decoding.id].hide()
+		decoding={}
+		decoded=null
 	if pending.is_empty():return
-	var r:Dictionary=pending.pop_front()
-	var path:String=game.package_root.path_join("资源/地图").path_join(r.image)
-	var image:=Image.load_from_file(path)
-	if not image:return
-	image.generate_mipmaps()
-	var mat:=StandardMaterial3D.new()
-	mat.albedo_texture=ImageTexture.create_from_image(image)
-	mat.texture_filter=BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.roughness=.97
-	mat.albedo_color=Color(.58,.61,.65)
+	decoding=pending.pop_front()
+	var path:String=game.package_root.path_join("资源/地图").path_join(decoding.image)
+	task=WorkerThreadPool.add_task(decode.bind(path),false,"Campus ground")
+
+func build(r:Dictionary,image:Image)->Node3D:
+	if not image.has_mipmaps():image.generate_mipmaps()
+	var texture:=ImageTexture.create_from_image(image)
 	var b:Array=r.world_bounds
 	var group:=Node3D.new()
 	parent.add_child(group)
-	patches[r.id]=group
 	for area:Array in r.world_areas:
 		var node:=MeshInstance3D.new()
 		var plane:=PlaneMesh.new()
 		plane.size=Vector2(area[2],area[3])
-		var surface:StandardMaterial3D=mat.duplicate()
-		surface.uv1_scale=Vector3(area[2]/b[2],area[3]/b[3],1)
-		surface.uv1_offset=Vector3((area[0]-b[0])/b[2],(area[1]-b[1])/b[3],0)
+		var surface:ShaderMaterial=lighting.material(true)
+		surface.set_shader_parameter("map",texture)
+		surface.set_shader_parameter("coords",Vector4(area[2]/b[2],area[3]/b[3],(area[0]-b[0])/b[2],(area[1]-b[1])/b[3]))
+		surface.set_shader_parameter("area",Vector4(area[0],area[1],area[2],area[3]))
 		plane.material=surface
 		node.mesh=plane
 		node.position=Vector3(area[0]+area[2]*.5,.076,area[1]+area[3]*.5)
 		node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		group.add_child(node)
+	return group
 
 func fixtures()->Array:
 	var parts:Array=[]

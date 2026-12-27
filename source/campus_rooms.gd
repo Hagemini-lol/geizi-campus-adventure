@@ -98,8 +98,8 @@ func sleep(mode: String) -> Dictionary:
 	if mode=="night":count=posmod(game.DayClock.ORDER.find(1)-game.DayClock.ORDER.find(game.day_clock.current_period),6)
 	await game.story_system.black_scene("赵慕gei拉好被子，把闹钟放在伸手够不到的地方。\n\n"+("走廊渐渐安静下来，一觉睡到次日上午。" if mode=="night" else "先把脑子里的十七个小剧场暂停。小睡之后，身体缓过来一些。"))
 	for step: int in range(count):game.advance_world_period()
-	for key: String in ["hp","mp","energy"]:
-		var ratio: float=1.0 if mode=="night" else {"hp":.1,"mp":.15,"energy":.5}[key]
+	for key: String in ["hp","energy"]:
+		var ratio: float=1.0 if mode=="night" else {"hp":.1,"energy":.5}[key]
 		game.combat_rules.hero[key+"_current"]=mini(int(game.combat_rules.hero[key]),int(game.combat_rules.hero[key+"_current"])+maxi(1,floori(int(game.combat_rules.hero[key])*ratio)))
 	game.record_game_event("campus/slept");game.relationships.social.reset(8)
 	game.story_system.end_sequence();busy=false;game.sounds.play("rest");game.show_notice("休息结束 · "+game.day_clock.display_text())

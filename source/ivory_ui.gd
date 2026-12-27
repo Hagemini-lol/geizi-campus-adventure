@@ -98,23 +98,11 @@ func gem(p:Vector2,r:float)->void:
 	draw_polyline(PackedVector2Array([a,b,c,d,a]),GOLD,1.3,true)
 
 func _draw()->void:
-	var p:=size/2
-	var r:=10. if centered else 4.
-	draw_circle(p,r+1,Color(0,0,0,.45))
-	draw_arc(p,r,0.,TAU,24,GOLD if centered else PAPER,1.45,true)
-	draw_circle(p,1.36,PAPER)
-	if centered:gem(p+Vector2.UP*16,3.8)
-	if previous!="":
-		var span:float=maxf(102.,fonts.get_string_size(previous,HORIZONTAL_ALIGNMENT_LEFT,-1,19).x*.5+30.)
-		var y:=size.y-107
-		var a:=Vector2(p.x-span,y)
-		var b:=Vector2(p.x+span,y)
-		draw_colored_polygon(PackedVector2Array([a-Vector2(16,0),a-Vector2(0,21),b-Vector2(0,21),b+Vector2(16,0),b+Vector2(0,21),a+Vector2(0,21)]),Color("101720df"))
-		for s in [-1,1]:
-			draw_line(a+Vector2(0,s*21),b+Vector2(0,s*21),GOLD,1.)
-		gem(a,8)
-		gem(b,8)
-		draw_string(fonts,Vector2(a.x,y+7),previous,HORIZONTAL_ALIGNMENT_CENTER,span*2,19,PAPER)
+	if previous=="":return
+	var p:=size*.5 if centered else Vector2(size.x*.5,size.y-96)
+	var at:=p+Vector2(-250,6)
+	draw_string_outline(fonts,at,previous,HORIZONTAL_ALIGNMENT_CENTER,500,16,3,Color("192334b0"))
+	draw_string(fonts,at,previous,HORIZONTAL_ALIGNMENT_CENTER,500,16,Color("fff6e2ed"))
 
 static func ornament(control:Control)->void:
 	var w:=control.size.x

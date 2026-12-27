@@ -50,8 +50,15 @@ func setup(value: Dictionary, context: Dictionary, directory: String, game: Node
 		source_path=directory.path_join(str(row["image"]))
 		dimensions=Vector2(building["width_pixels"],building["height_pixels"])
 		polygon=PackedVector2Array([Vector2(3,70),Vector2(dimensions.x-3,70),Vector2(dimensions.x-3,180),Vector2(3,180)])
+		if level==1 and building.has("shafts"):
+			var x:float=building.stairs_center_x
+			dimensions.y=maxf(dimensions.y,223)
+			polygon=PackedVector2Array([Vector2(3,70),Vector2(dimensions.x-3,70),Vector2(dimensions.x-3,180),Vector2(x+45,180),Vector2(x+45,221),Vector2(x-45,221),Vector2(x-45,180),Vector2(3,180)])
 		title+=" · 走廊"
-		if building.has("shafts"):preload("res://school_plan.gd").hall(self,row,level)
+		if building.has("shafts"):
+			polygon[0].y=65.
+			polygon[1].y=65.
+			preload("res://school_plan.gd").hall(self,row,level)
 		else:configure_corridor(row,level)
 	else:
 		var room: Dictionary=row["rooms"][int(state["room"])]
@@ -73,11 +80,19 @@ func setup(value: Dictionary, context: Dictionary, directory: String, game: Node
 			factor=.3;source_path=game.campus_life.source(life_layout);dimensions=Vector2(1536,1024)*factor
 			polygon=game.campus_life.polygon(life_layout);game.campus_life.configure_room(self,life_layout)
 	source_factor=factor
-	if building.has("shafts") and state.kind=="classroom":preload("res://school_plan.gd").classroom(self,row.rooms[state.room])
+	if building.has("shafts") and state.kind=="classroom":
+		var spec:Dictionary=row.rooms[state.room]
+		preload("res://school_plan.gd").classroom(self,spec)
+		if spec.end!=0:
+			polygon[2].y+=7.
+			polygon[3].y+=7.
+		else:
+			polygon[1].x+=7.
+			polygon[2].x+=7.
 	if preview:return true
 	var image:Image=null
 	navigation.configure(dimensions,polygon,blockers,1.8 if state["kind"]=="classroom" else 3.6)
-	if game!=null and state["building"] not in ["B02","B06","STORY_HOUSE","STORY_SEAL"]:
+	if game!=null and not (state.kind=="classroom" and row.rooms[state.room].get("wc",false)) and state["building"] not in ["B02","B06","STORY_HOUSE","STORY_SEAL"]:
 		y_sort_enabled=true
 		npcs=IndoorNpcs.new()
 		add_child(npcs)
@@ -108,6 +123,7 @@ func seat_position(index: int) -> Vector2:
 	return footprint.get_center()+Vector2(0,footprint.size.y*(.49 if building.has("shafts") else .22))
 
 func refresh_npcs(game: Node2D) -> void:
+	if state.kind=="classroom" and building.floors[state.floor-1].rooms[state.room].get("wc",false):return
 	if state["building"] in ["B02","B06","STORY_HOUSE","STORY_SEAL"]:return
 	var stamp: String="%d/%d/%d/%d/%d/%d" % [game.economy.day_serial,game.day_clock.current_period,game.campaign.index,game.story_system.stage,game.campaign.ao_until,game.relationships.revision]
 	if stamp==npc_stamp:return
@@ -127,7 +143,7 @@ static func classroom_floor(ten: bool) -> PackedVector2Array:
 	for corner: Array in corners:result.append(Vector2(corner[0],corner[1])*(.265 if ten else .2))
 	return result
 
-func add_box(box: Rect2) -> void:
+func add_box(box: Rect2) -> StaticBody2D:
 	var body:=StaticBody2D.new()
 	body.name="Furniture_"+str(get_child_count())
 	body.position=box.get_center()
@@ -137,6 +153,7 @@ func add_box(box: Rect2) -> void:
 	collision.shape=shape
 	body.add_child(collision)
 	add_child(body)
+	return body
 
 func add_furniture(footprint: Rect2) -> void:
 	# Floor contact stays smaller than the art, but is large enough to prevent
@@ -258,7 +275,7 @@ func landing(side: String="front") -> Vector2:
 	var room: Dictionary=building["floors"][int(state["floor"])-1]["rooms"][int(state["room"])]
 	if building.has("shafts"):
 		for door:Dictionary in portals:
-			if door.side==side:return door.at-(Vector2(0,11) if room.end!=0 else Vector2(10,0))
+			if door.side==side:return door.at-(Vector2(0,3) if room.end!=0 else Vector2(3,0))
 	if not life_layout.is_empty():return Vector2(1360,395 if side=="front" and life_layout not in ["dorm","warehouse","equipment","auditorium"] else 845)*.3
 	if room["class10"]: return Vector2(1250,310)*.265
 	return Vector2(1370,390)*.2 if side=="front" else Vector2(1430,850)*.2

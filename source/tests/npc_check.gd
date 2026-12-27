@@ -61,7 +61,7 @@ func run() -> void:
 	game=(load("res://main.tscn") as PackedScene).instantiate();root.add_child(game)
 	await frames();game.start_new_game();await transition()
 	check(game.npc_catalog.characters.size()>=20,"available character library checked")
-	check(game.dialogue_view.frame.texture==null,"dialogue texture deferred until interaction")
+	check(not game.dialogue_view.visible,"dialogue hidden before interaction")
 	check(not game.interactions().any(func(item: Dictionary):return item["action"]=="npc"),"no outdoor NPCs")
 	var special_ids: Array[String]=[]
 	game.day_clock.current_period=3;game.apply_time_lighting()
@@ -158,7 +158,7 @@ func run() -> void:
 	game.teleport_outdoor(game.spawn);await transition()
 	check(not game.interactions().any(func(item: Dictionary):return item["action"]=="npc"),"outdoor remains empty after leaving buildings")
 	check(game.terrain.get_child_count()==1 and game.terrain.max_scene_count==1,"scene streaming remains one at a time")
-	check(game.dialogue_view.frame.texture==null and game.dialogue_view.left_portrait.texture==null and game.dialogue_view.right_portrait.texture==null,"dialogue images released on close")
+	check(not game.dialogue_view.visible and game.dialogue_view.left_portrait.texture==null and game.dialogue_view.right_portrait.texture==null,"dialogue images released on close")
 	check(seen_greetings.size()>=3,"multiple simple greetings sampled")
 	var report: Dictionary={"checks":checks,"passed":failures.is_empty(),"failures":failures,"samples":samples,"greetings_sampled":seen_greetings.keys(),"ordinary_sprite_nodes":0,"ordinary_collision_bodies":0,"ordinary_processing":false,"special_ids":special_ids,"excluded_building":"B02","outdoor_npcs":0,"one_active_scene":true,"ten_class_rosters":game.npc_catalog.TEN_CLASS_STUDENTS,"named_student_total":30,"moving_student_total":30,"dialogue_outer_thirds":true,"speaking_highlight":true,"two_greeting_turns":true,"dialogue_above_portraits":true}
 	var file:=FileAccess.open(game.package_root.path_join("NPC验证报告.json"),FileAccess.WRITE)

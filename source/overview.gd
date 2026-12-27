@@ -12,7 +12,7 @@ func _ready() -> void:
 	texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func open_map(teleport: bool=false) -> void:
-	teleport_mode=teleport
+	teleport_mode=true
 	var source:=Image.load_from_file(game.package_root.path_join("资源/地图/校园绘卷.png"))
 	if source==null: game.show_notice("学校全图素材缺失"); return
 	source.generate_mipmaps()
@@ -92,8 +92,7 @@ func _draw() -> void:
 func choose(index: int) -> void:
 	var target: Vector2=game.safe_outdoor(selections[index]["destination"])
 	close_map()
-	if teleport_mode: game.teleport_outdoor(target)
-	else: game.request_path(target)
+	game.map_jump(target)
 
 func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or not event.pressed or event.button_index!=MOUSE_BUTTON_LEFT:return
@@ -108,7 +107,6 @@ func _gui_input(event: InputEvent) -> void:
 		var target:=Space.project(source)
 		if game.navigation.walkable(target):
 			close_map()
-			if teleport_mode: game.teleport_outdoor(target)
-			else: game.request_path(target)
+			game.map_jump(target)
 		else: game.show_notice("点击地点文字，可抵达对应入口或空地")
 		accept_event()

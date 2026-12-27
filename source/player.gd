@@ -8,6 +8,7 @@ var camera: Camera2D
 var artwork: Sprite2D
 var frames: Array[Texture2D] = []
 var facing := 0
+var crouching:=false
 var walking_speed := 75.6 # 4.2 meters / second: former running speed
 var running_speed := 139.2 # 8.4 meters / second: 2x
 var auto_speed := 504.0 # 21 meters / second: 5x
@@ -62,7 +63,8 @@ func set_walk_art(root: String, entry: Dictionary) -> bool:
 func input_direction() -> Vector2:
 	if game!=null and game.mobile_controls!=null and not game.mobile_controls.direction.is_zero_approx():
 		return game.mobile_controls.direction
-	return Vector2(float(Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT)), float(Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP))).normalized()
+	var prefs:RefCounted=game.preferences
+	return Vector2(float(prefs.held("右移") or prefs.held("右移备用"))-float(prefs.held("左移") or prefs.held("左移备用")),float(prefs.held("后退") or prefs.held("后退备用"))-float(prefs.held("前进") or prefs.held("前进备用"))).normalized()
 
 func _physics_process(delta: float) -> void:
 	if game!=null and game.campus_view.passage.locked:
@@ -70,7 +72,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var direction := Vector2.ZERO if frozen else input_direction()
 	if game!=null:direction=game.campus_view.eyes.movement(direction,game.campus_view.floor_view)
-	var sprint: bool=Input.is_physical_key_pressed(KEY_SHIFT) or (game!=null and game.mobile_controls!=null and game.mobile_controls.running)
+	var sprint: bool=game.preferences.held("奔跑") or (game!=null and game.mobile_controls!=null and game.mobile_controls.running)
+	if game!=null and not frozen and game.campus_view.passage.walk(game,direction,delta,sprint):return
 	var speed := running_speed if sprint else walking_speed
 	if not direction.is_zero_approx():
 		path.clear()
@@ -90,19 +93,41 @@ func _physics_process(delta: float) -> void:
 		if not path.is_empty():
 			direction = position.direction_to(path[0])
 			speed = minf(auto_speed,position.distance_to(path[0])/maxf(delta,0.001))
-	velocity = direction * speed
+	velocity = direction * (minf(speed,39.) if crouching else speed)
 	if not direction.is_zero_approx():
 		var index := (3 if direction.x > 0 else 2) if absf(direction.x) > absf(direction.y) else (0 if direction.y > 0 else 1)
 		if index != facing:
 			show_direction(index)
 	if game != null and not velocity.is_zero_approx() and not game.allow_motion(position,position+velocity*delta):
-		if not game.transition_busy and not game.interior_state.is_empty():
+		if not game.transition_busy:
 			var x:=Vector2(velocity.x,0)
 			var y:=Vector2(0,velocity.y)
-			velocity=x if absf(x.x)>.01 and game.allow_motion(position,position+x*delta) else (y if absf(y.y)>.01 and game.allow_motion(position,position+y*delta) else Vector2.ZERO)
+			if absf(x.x)>.01 and game.allow_motion(position,position+x*delta):velocity=x
+			elif absf(y.y)>.01 and game.allow_motion(position,position+y*delta):velocity=y
+			else:
+				# Keep the valid prefix so a large physics step cannot skip a door trigger.
+				var lo:=0.
+				var hi:=1.
+				for pass_index in range(7):
+					var t:float=(lo+hi)*.5
+					if game.allow_motion(position,position+velocity*delta*t):lo=t
+					else:hi=t
+				velocity*=lo
 		else:velocity=Vector2.ZERO
 	var before := position
-	move_and_slide()
+	# Commit each swept move only after the navigation layer approves its path.
+	var motion:=velocity*delta
+	for i in range(3):
+		if motion.length_squared()<.0000001:break
+		if not game.allow_motion(position,position+motion):break
+		var start:=position
+		var contact:=move_and_collide(motion)
+		if not game.motion_navigation().segment_clear(start,position):
+			position=start
+			break
+		if not contact:break
+		motion=contact.get_remainder().slide(contact.get_normal())
+	velocity=(position-before)/maxf(delta,.00001)
 	if not path.is_empty() and not frozen:
 		stuck_time = stuck_time + delta if position.distance_to(before)<0.05 else 0.0
 		if stuck_time > 0.4:

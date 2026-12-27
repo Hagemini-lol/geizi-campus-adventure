@@ -32,6 +32,28 @@ func cross(action:String,index:=-1,side:="front")->void:
 	await settle()
 	print("CROSS ",action," ",game.interior_state," ",game.player.position)
 
+func climb(sign_y:int)->void:
+	var first:int=game.interior_state.floor
+	var shaft:float=school.shafts[0]
+	game.player.position=Vector2(shaft-sign_y,3.4)*24
+	var ramp:RefCounted=cam.passage
+	for n in range(15):assert(ramp.walk(game,Vector2.UP,1./30.,false))
+	var stop:Vector3=ramp.point
+	assert(stop.y*sign_y>.26)
+	for n in range(7):ramp.walk(game,Vector2.ZERO,1./30.,false)
+	assert(stop==ramp.point)
+	for n in range(10):ramp.walk(game,Vector2.DOWN,1./30.,false)
+	assert(ramp.point.y*sign_y<stop.y*sign_y)
+	for n in range(52):ramp.walk(game,Vector2.UP,1./30.,false)
+	for n in range(25):
+		ramp.walk(game,Vector2.RIGHT*sign_y,1./30.,false)
+		if game.transition_busy:await settle()
+	await settle()
+	assert(game.interior_state.floor==first+sign_y and ramp.active)
+	for n in range(68):ramp.walk(game,Vector2.DOWN,1./30.,false)
+	assert(not ramp.active)
+	await settle()
+
 func go()->void:
 	game=load("res://main.tscn").instantiate()
 	root.add_child(game)
@@ -45,13 +67,17 @@ func go()->void:
 	await settle()
 	await cross("entrance")
 	assert(game.interior_state.building=="B01")
-	await cross("up")
-	await cross("up")
+	await climb(1)
+	await climb(1)
 	assert(game.interior_state.floor==3)
 	await cross("room",0)
 	assert(game.interior_state.room==0)
 	var scene:Node2D=game.terrain.current_scene
-	assert(scene.portals.size()==1)
+	assert(scene.portals.size()==1 and scene.furniture_footprints.size()==40)
+	for i in range(4):cam.floor_view.toggle_light(cam,i)
+	assert(cam.lighting.masks["B01/3/0"]==Vector4.ZERO)
+	for i in range(4):cam.floor_view.toggle_light(cam,i)
+	assert(cam.lighting.masks["B01/3/0"]==Vector4.ONE)
 	var ok:=false
 	for person:Dictionary in scene.npcs.records:
 		if not person.get("seated",false):continue
@@ -77,8 +103,8 @@ func go()->void:
 	await cross("room",1)
 	assert(game.interior_state.room==1)
 	await cross("corridor",-1,"rear")
-	await cross("down_right")
-	await cross("down_right")
+	await climb(-1)
+	await climb(-1)
 	await cross("outside")
 	assert(game.interior_state.is_empty())
 	print("SCHOOL_WALK_OK ",checks)

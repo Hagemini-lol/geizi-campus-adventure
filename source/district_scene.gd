@@ -5,6 +5,9 @@ var model: Dictionary
 var index := -1
 # Rendering is shared across districts. Stream only the active collision bodies.
 func _ready() -> void:
+	if get_child_count()==0:build()
+
+func build()->void:
 	y_sort_enabled = true
 	var region: Dictionary = model["regions"][index]
 	name = str(region["id"])

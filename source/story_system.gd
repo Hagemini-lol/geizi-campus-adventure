@@ -215,7 +215,10 @@ func initiation_sequence() -> void:
 		var approach:=create_tween()
 		var previous: Vector2=mentor.position
 		for target: Vector2 in route:
-			approach.tween_property(mentor,"position",target,maxf(.03,previous.distance_to(target)/55.0));previous=target
+			approach.tween_method(func(p:Vector2):
+				if is_instance_valid(mentor) and nav.segment_clear(mentor.position,p):mentor.position=p
+			,previous,target,maxf(.03,previous.distance_to(target)/55.0))
+			previous=target
 		await approach.finished
 	await play_effect("world_magic_circle",game.player.position-Vector2(0,7),86,1.4)
 	grant_rewards()

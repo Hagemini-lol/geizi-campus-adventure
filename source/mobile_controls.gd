@@ -96,16 +96,21 @@ func reset_stick() -> void:
 	stick_index=-1;mouse_stick=false;direction=Vector2.ZERO;running=false
 	button_touches.clear()
 
+func crouch_rect()->Rect2:
+	return Rect2(Vector2(x_rect.end.x-run_rect.size.x,x_rect.position.y-run_rect.size.y-12),run_rect.size)
+
 func button_at(at: Vector2) -> String:
 	refresh_availability()
 	if menu_available and y_rect.has_point(at):return "menu"
 	if movement_available and x_rect.has_point(at):return "interact"
+	if movement_available and crouch_rect().has_point(at):return "crouch"
 	if movement_available and run_rect.has_point(at):return "run"
 	return ""
 
 func activate(action: String) -> void:
 	if action=="menu":game.toggle_menu()
 	elif action=="interact" and movement_available:game.interact()
+	elif action=="crouch":game.player.crouching=not game.player.crouching
 	elif action=="run":running=true
 	if action in ["menu","interact"]:refresh_availability()
 
@@ -193,6 +198,10 @@ func _input(event: InputEvent) -> void:
 			handled()
 		elif event.index==pointer_index:
 			if event.position.distance_to(pointer_origin)>TAP_SLOP:pointer_dragged=true
+			if pointer_dragged and movement_available and not is_instance_valid(pointer_scroll):
+				var eyes:RefCounted=game.campus_view.eyes
+				eyes.yaw=wrapf(eyes.yaw-event.relative.x*.004,-PI,PI)
+				eyes.pitch=clampf(eyes.pitch-event.relative.y*.004,-1.35,1.35)
 			if pointer_dragged and is_instance_valid(pointer_scroll):
 				pointer_scroll.scroll_vertical=scroll_origin-int(event.position.y-pointer_origin.y)
 			handled()
@@ -227,4 +236,5 @@ func _draw() -> void:
 	if base_art!=null:draw_texture_rect(base_art,stick_rect,false,Color(1,1,1,float(game.preferences.values["control_opacity"])*.85))
 	if knob_art!=null:draw_texture_rect(knob_art,Rect2(stick_rect.get_center()+direction*stick_rect.size.x*.27-Vector2.ONE*stick_rect.size.x*.205,Vector2.ONE*stick_rect.size.x*.41),false)
 	disc(x_rect,"X","交互")
+	disc(crouch_rect(),"站" if game.player.crouching else "蹲","切换")
 	disc(run_rect,"×2","奔跑")

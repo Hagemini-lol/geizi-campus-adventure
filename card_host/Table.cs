@@ -64,6 +64,8 @@ sealed class Table : Form {
       core.Settings.AreBrowserAcceleratorKeysEnabled=false;
       core.SetVirtualHostNameToFolderMapping("campus.invalid",Directory.GetParent(Application.StartupPath).FullName,CoreWebView2HostResourceAccessKind.Deny);
       core.SetVirtualHostNameToFolderMapping("encounter.invalid",session,CoreWebView2HostResourceAccessKind.Allow);
+      string models=Path.Combine(Directory.GetParent(Application.StartupPath).Parent.FullName,"model","local");
+      if(Directory.Exists(models))core.SetVirtualHostNameToFolderMapping("models.invalid",models,CoreWebView2HostResourceAccessKind.Allow);
       core.NavigationStarting+=(s,a)=>{a.Cancel=!a.Uri.StartsWith(root);};
       core.NewWindowRequested+=(s,a)=>{a.Handled=true;};
       core.WebMessageReceived+=async (s,a)=>{

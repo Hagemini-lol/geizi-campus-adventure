@@ -18,7 +18,8 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);shade.mouse_filter=Control.MOUSE_FILTER_IGNORE;add_child(shade)
 	panel=PanelContainer.new();panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	panel.offset_left=-310;panel.offset_right=310;panel.offset_top=-125;panel.offset_bottom=125
-	panel.add_theme_stylebox_override("panel",game.dialogue_view.button_style(Color("e1eccd")));add_child(panel)
+	panel.set_meta("custom_skin",true)
+	panel.add_theme_stylebox_override("panel",preload("res://social_choice.gd").paper());add_child(panel)
 	var column:=VBoxContainer.new();column.add_theme_constant_override("separation",18);panel.add_child(column)
 	var title: Label=game.label("上课",26);title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;title.add_theme_color_override("font_color",Color("395434"));column.add_child(title)
 	description=game.label("",22);description.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;description.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
@@ -27,10 +28,7 @@ func _ready() -> void:
 	for name: String in ["确认","取消"]:
 		var button:=Button.new();button.text="◇ "+name;button.custom_minimum_size=Vector2(160,46)
 		button.add_theme_font_override("font",game.ui_font);button.add_theme_font_size_override("font_size",21)
-		for state: String in ["normal","focus"]:button.add_theme_stylebox_override(state,game.dialogue_view.button_style(Color("e1eccd")))
-		button.add_theme_stylebox_override("hover",game.dialogue_view.button_style(Color("f0f5de")))
-		button.add_theme_stylebox_override("pressed",game.dialogue_view.button_style(Color("c4d4ae")))
-		for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:button.add_theme_color_override(state,Color("395434"))
+		preload("res://social_choice.gd").light_button(button)
 		row.add_child(button)
 		if name=="确认":confirm=button;button.pressed.connect(start_lesson)
 		else:cancel=button;button.pressed.connect(close)

@@ -4,10 +4,23 @@ const PPM := 24.0
 var astar := AStarGrid2D.new()
 var model: Dictionary
 var regions: Array
+var rectangles:Array[Rect2]=[]
+var ovals:Array[Rect2]=[]
+var tree_grid:Dictionary={}
 var gate_pairs: Dictionary = {}
 
 func configure(value: Dictionary) -> void:
 	model = value
+	rectangles.clear()
+	ovals.clear()
+	tree_grid.clear()
+	for rect:Array in model.solids:rectangles.append(Rect2(rect[0],rect[1],rect[2],rect[3]))
+	for oval:Array in model.get("ellipses",[]):ovals.append(Rect2(oval[0],oval[1],oval[2],oval[3]))
+	for t:Array in model.trees:
+		var p:=Vector2(t[0],t[1])
+		var k:=Vector2i((p/8.).floor())
+		if not tree_grid.has(k):tree_grid[k]=[]
+		tree_grid[k].append(p)
 	regions = model["regions"]
 	astar.region = Rect2i(0,0,320,360)
 	astar.cell_size = Vector2.ONE * PPM
@@ -55,10 +68,31 @@ func walkable(at: Vector2, radius: float=.3) -> bool:
 		if p.distance_to(Vector2(tree[0],tree[1]))<.175+radius: return false
 	return true
 
-func segment_clear(from: Vector2, to: Vector2) -> bool:
-	var samples:=maxi(1,int(ceil(from.distance_to(to)/(.15*PPM))))
-	for i: int in range(samples+1):
-		if not walkable(from.lerp(to,float(i)/samples)): return false
+# Sweep the player's radius over the complete segment, independent of frame time.
+func segment_clear(from:Vector2,to:Vector2)->bool:
+	var a:=from/PPM
+	var b:=to/PPM
+	if b.x<.3 or b.y<.3 or b.x>319.7 or b.y>359.7:return false
+	var sweep:=Rect2(a,Vector2.ZERO).expand(b).grow(.301)
+	for box:Rect2 in rectangles:
+		if not box.intersects(sweep):continue
+		var expanded:=box.grow(.3)
+		if expanded.has_point(a) or expanded.has_point(b):return false
+		var start:=expanded.position
+		var end:=expanded.end
+		for corner in [Vector2(start.x,end.y),Vector2(end.x,start.y)]:
+			if Geometry2D.segment_intersects_segment(a,b,start,corner)!=null or Geometry2D.segment_intersects_segment(a,b,end,corner)!=null:return false
+	for oval:Rect2 in ovals:
+		if not oval.intersects(sweep):continue
+		var r:=oval.size*.5+Vector2.ONE*.3
+		var center:=oval.get_center()
+		if Geometry2D.get_closest_point_to_segment(Vector2.ZERO,(a-center)/r,(b-center)/r).length_squared()<=1.:return false
+	var lo:=Vector2i((sweep.grow(.18).position/8.).floor())
+	var hi:=Vector2i((sweep.grow(.18).end/8.).floor())
+	for y in range(lo.y,hi.y+1):
+		for x in range(lo.x,hi.x+1):
+			for tree:Vector2 in tree_grid.get(Vector2i(x,y),[]):
+				if Geometry2D.get_closest_point_to_segment(tree,a,b).distance_squared_to(tree)<.475*.475:return false
 	return true
 
 func closest_cell(at: Vector2) -> Vector2i:

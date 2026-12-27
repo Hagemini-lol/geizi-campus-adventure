@@ -19,7 +19,7 @@ func run(game: Node2D) -> void:
 	await game.campaign.dialog([{"actor":"zhao_mugei","text":"每一条魔力回路都亮起来了……这不是我练会的法术，是直接把整个世界的刻度交到了我手上。"},{"actor":"system","text":"庞大的力量涌入 gei 子。手机上的数字一行行浮现，教室与天空像被同一只手轻轻翻动。"}])
 	game.world_editor.unlocked=true
 	var hero: Dictionary=game.combat_rules.hero
-	for field: String in ["attack","hp","mp","energy"]:
+	for field: String in ["attack","hp","energy"]:
 		game.world_editor.edit("hero","",field,mini(1000000000,int(hero[field])*(3 if field=="attack" else 2)+(500 if field in ["attack","hp"] else 200)))
 	game.combat_rules.refill_hero()
 	game.campaign.change_san(100)

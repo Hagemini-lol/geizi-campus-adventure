@@ -24,7 +24,7 @@ func _ready() -> void:
 func start(record: Dictionary,key: String) -> bool:
 	if visible or game.transition_busy:return false
 	var host: String=game.package_root.path_join("卡牌战斗/host/Table.exe")
-	if not FileAccess.file_exists(host):
+	if not game.package_root.begins_with("res://") and not FileAccess.file_exists(host):
 		game.show_notice("未找到卡牌战斗组件")
 		return false
 	monster=record["monster"];zone=key
@@ -44,6 +44,11 @@ func start(record: Dictionary,key: String) -> bool:
 	return true
 
 func _launch(host: String) -> void:
+	if game.package_root.begins_with("res://"):
+		var mobile:=preload("res://pocket_table.gd").new()
+		add_child(mobile)
+		mobile.start(self,Encounter.context(game,enemy,monster))
+		return
 	session=OS.get_cache_dir().path_join("geizi-table-%s-%s"%[OS.get_process_id(),Time.get_ticks_usec()])
 	if DirAccess.make_dir_recursive_absolute(session)!=OK:
 		_abort("无法创建战斗临时目录")
@@ -52,6 +57,7 @@ func _launch(host: String) -> void:
 	if not game.interior_state.is_empty():
 		data.location.room=game.campus_view.layout
 	data.enemy.model=npc_target.get("character",enemy.id)
+	if data.enemy.model in ["fei_yan","lao_ao"] and FileAccess.file_exists(game.package_root.path_join("model/local/"+data.enemy.model+".rig")):data.localRig=true
 	if not verify.is_empty():data["verify"]=verify
 	var file:=FileAccess.open(session.path_join("context.json"),FileAccess.WRITE)
 	if file==null:

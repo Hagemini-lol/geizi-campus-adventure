@@ -17,6 +17,50 @@ var overwrite: ConfirmationDialog
 var pending_slot:=0
 var draft: Dictionary={}
 var settings_open:=false
+var waiting:=""
+var key_buttons:Dictionary={}
+
+func bindings_page()->void:
+	reset_modal("按键设置")
+	var scroll:=ScrollContainer.new()
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	content.add_child(scroll)
+	var grid:=GridContainer.new()
+	grid.columns=2
+	grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(grid)
+	key_buttons.clear()
+	for action:String in game.preferences.KEYS:
+		var item:=button("",func():
+			waiting=action
+			message.text="按下新的按键或鼠标按钮，重复键位将自动交换"
+		)
+		item.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		key_buttons[action]=item
+		grid.add_child(item)
+	update_keys()
+	content.add_child(button("恢复默认",func():draft.bindings={};update_keys()))
+	add_footer(func():waiting="";open_settings(true))
+
+func update_keys()->void:
+	for action:String in key_buttons:
+		key_buttons[action].text=action+"   "+game.preferences.describe(int(draft.bindings.get(action,game.preferences.KEYS[action])))
+
+func take_key(event:InputEvent)->bool:
+	if waiting.is_empty():return false
+	var key:=0
+	if event is InputEventKey and event.pressed and not event.echo:key=event.keycode
+	elif event is InputEventMouseButton and event.pressed:key=-event.button_index
+	if key!=0:
+		for action:String in game.preferences.KEYS:
+			if int(draft.bindings.get(action,game.preferences.KEYS[action]))==key:
+				draft.bindings[action]=int(draft.bindings.get(waiting,game.preferences.KEYS[waiting]))
+				break
+		draft.bindings[waiting]=key
+		waiting=""
+		message.text="返回设置后点击应用保存"
+		update_keys()
+	return true
 var backdrop: ColorRect
 var mobile_settings: RefCounted
 
@@ -128,6 +172,7 @@ func add_footer(callback: Callable=Callable()) -> void:
 	content.add_child(back_button)
 
 func close_modal() -> void:
+	waiting=""
 	if settings_open:
 		for key: String in ["master","music","sfx"]:game.preferences.preview_volume(key,float(game.preferences.values[key]))
 	settings_open=false
@@ -192,14 +237,14 @@ func setting_row(title: String, control: Control) -> void:
 	row.add_child(control)
 	content.add_child(row)
 
-func open_settings() -> void:
-	draft=game.preferences.values.duplicate()
+func open_settings(keep:=false) -> void:
+	if not keep:draft=game.preferences.values.duplicate(true)
 	settings_open=true
 	if game.preferences.mobile_mode():
 		mobile_settings=preload("res://mobile_settings.gd").new();mobile_settings.build(self);return
 	reset_modal("设置")
 	var resolution:=OptionButton.new()
-	for value: Vector2i in game.preferences.RESOLUTIONS:resolution.add_item("%d × %d" % [value.x,value.y])
+	for value: Vector2i in game.preferences.RESOLUTIONS:resolution.add_item("适应屏幕" if value==Vector2i.ZERO else "%d × %d" % [value.x,value.y])
 	resolution.select(int(draft["resolution"]))
 	resolution.item_selected.connect(func(index: int):draft["resolution"]=index)
 	settings_controls["resolution"]=resolution
@@ -233,7 +278,11 @@ func open_settings() -> void:
 		setting_row(entry[1],line)
 	var apply_button:=button("应用设置",apply_settings)
 	settings_controls["apply"]=apply_button
-	content.add_child(apply_button)
+	var controls:=HBoxContainer.new()
+	content.add_child(controls)
+	apply_button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	controls.add_child(apply_button)
+	controls.add_child(button("按键设置",bindings_page))
 	add_footer()
 
 func apply_settings() -> void:

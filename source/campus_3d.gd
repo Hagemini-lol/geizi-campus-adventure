@@ -4,6 +4,8 @@ const SCALE_METRES := 24.0
 const AXES := Basis(Vector3.RIGHT, -PI/2)
 var game: Node2D
 var view := Camera3D.new()
+var supplies:=preload("res://class_supplies.gd").new()
+var lighting:=preload("res://campus_light.gd").new()
 var exterior:=preload("res://exterior_3d.gd").new()
 var fill:=OmniLight3D.new()
 var indoors := Node3D.new()
@@ -18,6 +20,7 @@ var assets := {}
 var models := {}
 var room_id := 0
 var labels := {}
+var seams:=preload("res://adjacent_spaces.gd").new()
 var floor_view:=preload("res://floor_3d.gd").new()
 var passage:=preload("res://passage_3d.gd").new()
 var conversation:=preload("res://conversation_camera.gd").new()
@@ -25,6 +28,13 @@ var eyes:=preload("res://eyes_3d.gd").new()
 var glass:=BoxMesh.new()
 var cube:=BoxMesh.new()
 var refresh := 0.0
+
+var rooms:=preload("res://room_stream.gd").new()
+var forecast:=Vector3.ZERO
+func _exit_tree()->void:
+	rooms.shutdown()
+	exterior.ground.shutdown()
+	seams.purge()
 
 func setup(owner_game: Node2D) -> void:
 	game=owner_game
@@ -41,21 +51,23 @@ func setup(owner_game: Node2D) -> void:
 	var source:=FileAccess.get_file_as_string(game.package_root.path_join("卡牌战斗/world/campus-model.js"))
 	assets=JSON.parse_string(source.trim_prefix("const campusModel="))
 	cast.assets=assets
+	cast.local.folder=game.package_root.path_join("model/local")
 	cast.mesh_library=geometry
+	cast.walk.load_from(cast.local.folder)
 	hero=cast.spawn("zhao_mugei")
 	for node in [fill,indoors,actors,hero,view,story]:add_child(node)
 	story.setup(self)
 	floor_view.configure(game)
-	exterior.setup(self)
+
 	fill.omni_range=10
 	fill.light_color=Color("f6fbff")
-	fill.light_energy=1.13
+	fill.light_energy=0
 	fill.omni_attenuation=.67
-	view.far=148
+	view.far=640
 	get_viewport().msaa_3d=Viewport.MSAA_2X
 	var light:=sun
 	light.rotation_degrees=Vector3(-53,-35,0)
-	light.shadow_enabled=true
+	light.shadow_enabled=false
 	light.directional_shadow_max_distance=42
 	add_child(light)
 	var env:=Environment.new()
@@ -65,6 +77,10 @@ func setup(owner_game: Node2D) -> void:
 	env.ambient_light_color=Color("ffeed9")
 	env.ambient_light_energy=.74
 	view.environment=env
+	lighting.setup(self)
+	cube.material=lighting.material()
+	exterior.ground.lighting=lighting
+	exterior.setup(self)
 	view.fov=48
 	view.current=true
 	hide()
@@ -114,7 +130,10 @@ func pick(screen: Vector2) -> Vector2:
 	return floor_view.inverse(Vector2(point.x,point.z))*SCALE_METRES
 
 func enter_room(room: Node2D) -> void:
-	layout=preload("res://room_3d.gd").new().build(room)
+	seams.enter(self,room)
+	var index:int=room.state.get("room",-1)
+	layout=floor_view.plans.get(index,{})
+	if layout.is_empty():layout=preload("res://room_3d.gd").new().build(room)
 	floor_view.enter(self,room,layout)
 
 func batch(parent:Node3D,parts:Array)->MultiMeshInstance3D:
@@ -131,8 +150,14 @@ func batch(parent:Node3D,parts:Array)->MultiMeshInstance3D:
 	instances.instance_count=parts.size()
 	for i in range(parts.size()):
 		var b:Array=parts[i]
-		instances.set_instance_transform(i,Transform3D(Basis.from_scale(Vector3(b[3],b[4],b[5])),Vector3(b[0],b[1],b[2])))
-		instances.set_instance_color(i,Color.from_string("#"+b[6],Color.WHITE).srgb_to_linear().lerp(Color.from_string("#"+b[6],Color.WHITE),.22))
+		var basis:=Basis.from_scale(Vector3(b[3],b[4],b[5]))
+		if b.size()>7:basis=Basis(Vector3.RIGHT,b[7])*basis
+		instances.set_instance_transform(i,Transform3D(basis,Vector3(b[0],b[1],b[2])))
+		var pigment:=Color.from_string("#"+b[6],Color.WHITE)
+		# The opaque campus shader reserves vertex alpha for the tile finish.
+		if b[6]=="e3e5e1":pigment.a=.5
+		elif b[6]=="c3c9c9":pigment.a=.75
+		instances.set_instance_color(i,pigment.srgb_to_linear().lerp(pigment,.22))
 	var block:=MultiMeshInstance3D.new()
 	block.multimesh=instances
 	parent.add_child(block)
@@ -160,7 +185,7 @@ func sync_markers() -> void:
 	for item:Dictionary in items:
 		var at:=floor_point(item.at)
 		var distance:=at.distance_to(hero.position)
-		if distance>24:continue
+		if distance>42 and item.action!="npc":continue
 		var kind:String=item.action
 		var npc:=kind=="npc"
 		var enemy:=kind=="monster"
@@ -185,10 +210,12 @@ func sync_markers() -> void:
 			var anchor:=Node3D.new()
 			actors.add_child(anchor)
 			if npc or enemy:
-				var model:=cast.spawn(id,seated)
+				var model:Node3D=seams.claim(item.uid) if npc else null
+				if not model:model=cast.spawn(id,seated,item.uid)
 				model.name="Model"
 				anchor.add_child(model)
-				if seated:model.position.y=-.24
+				model.position=Vector3.DOWN*.24 if seated else Vector3.ZERO
+				if npc:anchor.set_meta("npc",record)
 			anchor.add_child(marker)
 			marker.position.y=(1.57 if seated else 2.21) if npc or enemy else .91
 			if kind=="room":marker.position.y=2.78;marker.position.z=-.87;marker.pixel_size=.0032
@@ -197,14 +224,14 @@ func sync_markers() -> void:
 		var marker:Label3D=anchor.get_node("Caption")
 		marker.text=item.get("name",game.interaction_text(item))
 		if kind=="room":marker.text=marker.text.trim_prefix("进入")
-		marker.visible=distance<6 and distance>.32 and (npc or enemy or distance>1.1) and not game.dialogue_view.visible and not game.story_system.running
+		marker.visible=not npc and distance<6 and distance>.32 and (npc or enemy or distance>1.1) and not game.dialogue_view.visible and not game.story_system.running
 		marker.pixel_size=minf(.0032,maxf(.00072,distance*.00071))
-		if kind in ["entrance","board","up","down_left","down_right","outside","corridor"]:marker.hide()
+		if kind in ["story_seat","story_window","lesson","entrance","board","up","down_left","down_right","outside","corridor"]:marker.hide()
 		if kind=="room":
 			marker.billboard=BaseMaterial3D.BILLBOARD_DISABLED
 			marker.text=marker.text.get_slice("（",0).trim_suffix(" 后门")
 			marker.pixel_size=minf(.0042,.026/maxi(1,marker.text.length()))
-			marker.visible=not room.building.has("shafts") and not game.dialogue_view.visible
+			marker.hide()
 		if kind=="corridor" and floor_view.active>=0 and room.building.has("shafts"):marker.hide()
 		if kind=="corridor" and floor_view.active>=0:
 			marker.position.y=2.75
@@ -235,6 +262,7 @@ func _process(delta: float) -> void:
 	if game==null:return
 	visible=game.game_started and game.terrain.current_scene!=null and not game.front_end.visible
 	eyes.update_cursor(game,visible)
+	rooms.reap()
 	if not visible:return
 	game.terrain.hide()
 	game.player.hide()
@@ -243,15 +271,19 @@ func _process(delta: float) -> void:
 	var changed:=room_id!=room.get_instance_id()
 	if changed:
 		room_id=room.get_instance_id()
-		for child in actors.get_children():child.queue_free()
+		for child in actors.get_children():
+			child.hide()
+			child.queue_free()
 		labels.clear()
 		refresh=0
 		if indoors.visible:enter_room(room)
 		else:
 			layout={}
-			floor_view.clear()
+			seams.leave(self)
 		if passage.pending.is_empty():eyes.orient(self)
 	var tint:Color=game.day_clock.tint(indoors.visible)
+	supplies.tick(self)
+	lighting.period(game.day_clock.current_period)
 	sun.light_color=tint
 	view.environment.ambient_light_color=Color("fffaf0")*tint
 	view.environment.background_color=(Color("adcddd") if indoors.visible else Color("c3deee"))*tint
@@ -263,9 +295,15 @@ func _process(delta: float) -> void:
 	hero.visible=not speaking
 	actors.visible=not speaking
 	for performer:Node3D in story.performers.values():performer.visible=not speaking
-	hero.position=floor_point(game.player.position)+Vector3.UP*.025
+	hero.position=floor_point(game.player.position)+Vector3.UP*(.025 if indoors.visible else .107)
+	var speed:Vector2=game.player.velocity/24.
+	if floor_view.active>=0:speed=Vector2(speed.y,speed.x)*floor_view.scale2
+	var lead:=Vector3(speed.x,0,speed.y).limit_length(8.)*1.6
+	forecast=lead if changed else forecast.lerp(lead,1.-exp(-delta*9.))
 	exterior.update(self)
 	if changed:passage.begin(self)
+	if passage.active:hero.position=passage.point+Vector3.UP*.025
+	seams.tick(self,room,delta)
 	fill.visible=indoors.visible
 	fill.position=hero.position+Vector3.UP*2.5
 	var velocity:Vector2=game.player.velocity
@@ -278,19 +316,20 @@ func _process(delta: float) -> void:
 	if refresh<=0:
 		refresh=.12
 		sync_markers()
+		seams.finish_claims()
 	for anchor:Node3D in labels.values():
 		var actor:Node3D=anchor.get_node_or_null("Model")
 		if actor!=null:
 			var dest:Vector3=anchor.get_meta("dest",anchor.position)
+			if anchor.has_meta("npc"):dest=floor_point(anchor.get_meta("npc").at)
 			var diff:=dest-anchor.position
-			if diff.length()>.01:
-				anchor.position=anchor.position.lerp(dest,1-exp(-delta*18))
+			anchor.position=dest
+			if diff.length()>.001:
 				actor.rotation.y=lerp_angle(actor.rotation.y,atan2(diff.x,diff.z),minf(1,delta*11))
-			cast.animate(actor,elapsed,diff.length()>.01)
+			cast.animate(actor,elapsed,diff.length()>.001)
 	if conversation.update(self,delta):return
 	if not game.story_system.running and not is_instance_valid(story.focus):
 		eyes.show_view(self,delta)
-		passage.sample(self,delta if not game.paused else 0.0)
 		return
 	view.fov=48
 	var distance:=clampf(1.5/game.player.camera.zoom.x,.76,1.6)

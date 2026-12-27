@@ -1,5 +1,5 @@
 // Blender Z-up -> WebGL Y-up. Map coordinates stay in metres, north is -Z.
-function createCampus(canvas, opponent='lao_li') {
+function createCampus(canvas, opponent='lao_li', personal=null) {
   const T=THREE, data=campusModel
   T.ColorManagement.legacyMode=false
   const renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -64,6 +64,7 @@ function createCampus(canvas, opponent='lao_li') {
     scene.add(block)
   }
   function actor(variant){
+    if(variant&&personal){scene.add(personal.root);return personal}
     let id=variant?opponent:'zhao_mugei'
     if(id==='gou_ga_boss')id='gou_ga'
     const creature=!data.profiles[id]

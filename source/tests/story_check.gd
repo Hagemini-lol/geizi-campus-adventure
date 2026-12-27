@@ -74,7 +74,7 @@ func run() -> void:
 		var image:=Image.load_from_file(game.battle_asset_root.path_join(spec["texture"].trim_prefix("res://")))
 		check(image!=null and image.get_width()==int(spec["size"][0]),"HD effect exists "+str(spec["id"]))
 	game.change_interior(story.data["classroom"]);await transition()
-	check(game.terrain.current_scene.is_ten_class and game.terrain.current_scene.npcs.records.size()==32,"morning Ten retains all seats and teacher")
+	check(game.terrain.current_scene.is_ten_class and game.terrain.current_scene.npcs.records.size()==40,"morning Ten retains all seats and teacher")
 	await story_interact("story_seat")
 	check(story.stage==1 and game.day_clock.display_text()=="晚上","first class jumps to evening")
 	check(game.economy.money==50 and game.economy.day_serial==0,"same-day story skip does not award another allowance")
@@ -108,7 +108,7 @@ func run() -> void:
 	for id: String in ["world_barrier","light_medium","lightning_high","world_magic_circle"]:check(id in story.played_effects,"actual library effect used in cinematic "+id)
 	check(game.terrain.current_scene.npcs==null,"laboratory has no ambient NPC after scripted actor leaves")
 	check(int(rules.hero["level"])==1 and int(rules.hero["attack"])==400 and int(rules.hero["defense"])==32 and int(rules.hero["magic_resistance"])==40,"exact one-level reward and equipment bonuses")
-	check(rules.hero["skills"].size()==4 and int(rules.hero["mp"])==120,"four starter elemental spells learned")
+	check(rules.hero["skills"].size()==4 and int(rules.hero["initial_ap"])==3 and not rules.hero.has("mp"),"four starter elemental spells learned")
 	for id: String in ["special_uniform","basic_amulet","basic_magic_book"]:check(game.economy.quantity(id)==1,"reward once "+id)
 	var hero_before: Dictionary=rules.hero.duplicate(true);story.grant_rewards();check(rules.hero==hero_before,"repeat rewards are idempotent")
 	check(game.save_game_slot(2)["ok"],"save after magic initiation")
@@ -145,7 +145,7 @@ func run() -> void:
 	var battle_balance: Array=[]
 	for level: int in range(61):
 		var stats: Dictionary=rules.hero_stats(level)
-		check(int(stats["mp"])==floori(100+20*pow(level,1.5)) and int(stats["attack"])==100+100*level,"growth flooring at level "+str(level))
+		check(int(stats["initial_ap"])==3+mini(3,int(level/15)) and int(stats["attack"])==100+100*level,"growth flooring at level "+str(level))
 	for level: int in [1,5,15,35,60]:
 		var hero: Dictionary=rules.hero_stats(level,{"armor":"special_uniform","accessory":"basic_amulet"})
 		var detail: Dictionary={"level":level,"normal":{},"elite":{},"boss":{}}

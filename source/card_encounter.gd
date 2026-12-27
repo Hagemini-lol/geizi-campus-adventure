@@ -24,7 +24,7 @@ static func fighter(stats: Dictionary, current: int, player: bool, relief: int =
 		"defense":clampi(int(stats["defense"]),0,120),
 		"magicResist":clampi(int(stats["magic_resistance"]),0,120),
 		"penetration":clampi(int(stats.get("penetration",0)),0,100),
-		"ap":3 if player or rarity!="normal" else 2,
+		"ap":clampi(int(stats.get("initial_ap",3)),1,12) if player else (3 if rarity!="normal" else 2),
 		"art":false
 	}
 	if not player:

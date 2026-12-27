@@ -1,5 +1,9 @@
 # gei子的冒险
 
+## [v2.0.0 · Windows 和 Android 下载](https://github.com/Hagemini-lol/geizi-campus-adventure/releases/tag/v2.0.0)
+
+参阅[发行说明](本版发布说明.md)了解十班新交互、触控操作和平台差异。
+
 ## Windows 3D 剧情版
 
 当前 main 分支使用第一人称探索、分区校园与本地卡牌战斗。启动分享目录中的「gei子的冒险.exe」，操作见 [开始游戏说明](开始游戏说明.txt)。网页入口仅用于室外对战试玩。下方旧版发布说明和历史下载不包含此次改造。
